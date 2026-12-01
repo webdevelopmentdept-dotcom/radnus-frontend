@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
 import axios from "axios";
 import EmployeeLayout from "./EmployeeLayout";
+import TlIncentiveSection from "./TlIncentiveSection";
 import {
   Sparkles, TrendingUp, Clock, CheckCircle, DollarSign,
   ChevronDown, ChevronUp, Award, Target, BarChart2, Gift,
@@ -866,6 +867,7 @@ export default function MyIncentive() {
         </div>
 
                 <LoanIncentiveSection />
+                <TlIncentiveSection />
 
 
         {results.length === 0 ? (

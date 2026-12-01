@@ -37,6 +37,9 @@ export default function KpiLeaderAccess() {
   const [saving, setSaving] = useState(false);
   const [permKpi, setPermKpi] = useState(true);
   const [permLeave, setPermLeave] = useState(true);
+  // Team Lead incentive: memberId -> "senior" | "junior"
+  const [levels, setLevels] = useState({});
+  const [originalIds, setOriginalIds] = useState([]);
 
   const load = async () => {
     setLoading(true);
@@ -46,7 +49,7 @@ export default function KpiLeaderAccess() {
         axios.get(`${API_BASE}/api/kpi-leader`, authHeader()),
         axios.get(`${API_BASE}/api/kpi-leader/suggested-leaders`, authHeader()),
       ]);
-            const empList = Array.isArray(e.data) ? e.data : (e.data?.data || []);
+      const empList = Array.isArray(e.data) ? e.data : (e.data?.data || []);
       setEmployees(
         empList.filter(
           x => ["active", "approved"].includes(x.status) && !x.exitType && !x.accessDeactivated
@@ -95,6 +98,7 @@ export default function KpiLeaderAccess() {
     setLeaderDept(preLeader?.department || "");
     setMemberDept(""); setSearch(""); setSelected([]);
     setPermKpi(true); setPermLeave(true);
+    setLevels({}); setOriginalIds([]);
     setOpen(true);
   };
   const openEdit = (m) => {
@@ -105,6 +109,8 @@ export default function KpiLeaderAccess() {
     setSelected(m.member_ids.map(x => x._id));
     setPermKpi(m.permissions?.kpi_view !== false);
     setPermLeave(m.permissions?.leave_approval !== false);
+    setLevels(Object.fromEntries((m.member_levels || []).map(l => [String(l.member_id), l.level])));
+    setOriginalIds(m.member_ids.map(x => x._id));
     setOpen(true);
   };
 
@@ -120,12 +126,19 @@ export default function KpiLeaderAccess() {
     if (!selected.length) return alert("Select at least 1 team member");
     if (!permKpi && !permLeave) return alert("Select at least one access (KPI view / Leave approval)");
     const permissions = { kpi_view: permKpi, leave_approval: permLeave };
+    // Senior / Junior is compulsory for new team / newly added members (old unmarked ones may stay unmarked)
+    const needMark = selected.filter(id => !levels[id] && (!editId || !originalIds.includes(id)));
+    if (needMark.length) {
+      const names = employees.filter(e => needMark.includes(e._id)).map(e => e.name).slice(0, 3).join(", ");
+      return alert(`Mark Senior or Junior for: ${names}${needMark.length > 3 ? ` +${needMark.length - 3} more` : ""}`);
+    }
+    const member_levels = selected.filter(id => levels[id]).map(id => ({ member_id: id, level: levels[id] }));
     setSaving(true);
     try {
       if (editId) {
-        await axios.put(`${API_BASE}/api/kpi-leader/${editId}`, { member_ids: selected, permissions }, authHeader());
+        await axios.put(`${API_BASE}/api/kpi-leader/${editId}`, { member_ids: selected, permissions, member_levels }, authHeader());
       } else {
-        await axios.post(`${API_BASE}/api/kpi-leader`, { leader_id: leaderId, member_ids: selected, permissions }, authHeader());
+        await axios.post(`${API_BASE}/api/kpi-leader`, { leader_id: leaderId, member_ids: selected, permissions, member_levels }, authHeader());
       }
       setOpen(false);
       await load();
@@ -220,7 +233,17 @@ export default function KpiLeaderAccess() {
                     <td data-label="Leader" style={S.td}><b>{m.leader_id?.name}</b><div style={{ color: "#6b7280", fontSize: 12 }}>{m.leader_id?.designation}</div><ActionedBy id={m._id} /></td>
                     <td data-label="Department" style={S.td}>{m.leader_id?.department}</td>
                     <td data-label="Team" style={S.td}>{m.member_ids.length}</td>
-                    <td data-label="Members" style={S.td}>{m.member_ids.map(x => <span key={x._id} style={S.chip}>{x.name}</span>)}</td>
+                    <td data-label="Members" style={S.td}>{m.member_ids.map(x => {
+                      const lv = (m.member_levels || []).find(l => String(l.member_id) === String(x._id))?.level;
+                      return (
+                        <span key={x._id} style={S.chip}>
+                          {x.name}
+                          <b style={{ marginLeft: 6, fontSize: 10, color: lv === "senior" ? "#047857" : lv === "junior" ? "#b45309" : "#9ca3af" }}>
+                            {lv === "senior" ? "SR" : lv === "junior" ? "JR" : "unmarked"}
+                          </b>
+                        </span>
+                      );
+                    })}</td>
                     <td data-label="Access" style={S.td}>
                       {m.permissions?.kpi_view !== false && <span style={{ ...S.chip, background: "#ecfdf5", color: "#047857" }}>KPI view</span>}
                       {m.permissions?.leave_approval !== false && <span style={{ ...S.chip, background: "#eff6ff", color: "#1d4ed8" }}>Leave approval</span>}
@@ -287,10 +310,35 @@ export default function KpiLeaderAccess() {
                     <input type="checkbox" disabled={!!owner} checked={selected.includes(e._id)} onChange={() => toggle(e._id)} />
                     <span style={{ flex: 1 }}>{e.name} <span style={{ color: "#6b7280", fontSize: 12 }}>· {e.department} · {e.designation}</span></span>
                     {owner && <span style={{ fontSize: 12, color: "#b45309" }}>Already under {owner}</span>}
+                    {!owner && selected.includes(e._id) && (
+                      <select
+                        value={levels[e._id] || ""}
+                        onClick={ev => ev.stopPropagation()}
+                        onChange={ev => setLevels(l => ({ ...l, [e._id]: ev.target.value }))}
+                        style={{
+                          padding: "4px 8px", borderRadius: 8, fontSize: 12,
+                          border: `1px solid ${levels[e._id] ? "#d1d5db" : "#f59e0b"}`
+                        }}>
+                        <option value="">Senior / Junior?</option>
+                        <option value="senior">Senior</option>
+                        <option value="junior">Junior</option>
+                      </select>
+                    )}
                   </label>
                 );
               })}
               {memberList.length === 0 && <div style={{ padding: 16, color: "#6b7280" }}>No employees</div>}
+            </div>
+
+            <div style={{ marginTop: 10, display: "flex", alignItems: "center", gap: 8, fontSize: 13 }}>
+              <span style={{ color: "#6b7280" }}>Set all selected as:</span>
+              <select style={{ ...S.input, width: "auto", padding: "4px 8px" }} value=""
+                onChange={ev => { const v = ev.target.value; if (v) setLevels(l => ({ ...l, ...Object.fromEntries(selected.map(id => [id, v])) })); }}>
+                <option value="">Choose…</option>
+                <option value="senior">Senior</option>
+                <option value="junior">Junior</option>
+              </select>
+              <span style={{ color: "#6b7280", fontSize: 12 }}>(Team Lead incentive: Senior / Junior of each member. Unmarked members earn nothing.)</span>
             </div>
 
             <div style={{ marginTop: 16, padding: 12, border: "1px solid #e5e7eb", borderRadius: 10, background: "#f9fafb" }}>
