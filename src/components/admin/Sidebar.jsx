@@ -93,6 +93,13 @@ export default function AdminSidebar() {
     },
 
     {
+     module: "Complaints",
+      items: [
+        { name: "Complaints", path: "/admin/complaints", icon: "bi-shield-exclamation" },
+      ],
+    },
+
+    {
       module: "Settings",
       items: [
         { name: "Admin Settings", path: "/admin/settings", icon: "bi-gear-fill" },
