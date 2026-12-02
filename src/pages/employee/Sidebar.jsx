@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import axios from "axios";
+import { ShieldAlert, Scale } from "lucide-react";
 import {
   FileText, Building2, LayoutDashboard, User,
   LogOut, TrendingUp, ClipboardList, Wallet,
@@ -39,6 +40,7 @@ const NAV_ITEMS = [
   { href: "/employee/policies", icon: FileText, label: "Policies" },
   { href: "/employee/announcements", icon: Bell, label: "Announcements" },
   { href: "/employee/raise-ticket", icon: LifeBuoy, label: "Raise Ticket" },
+   { href: "/employee/complaints", icon: ShieldAlert, label: "Complaints" },
   { href: "/employee/feedback", icon: MessageSquarePlus, label: "Feedback" },
   { href: "/employee/notifications", icon: Bell, label: "Notifications", badge: true },
   { href: "/employee/settings", icon: Settings, label: "Settings" },
@@ -65,6 +67,7 @@ export default function EmployeeSidebar({ handleLogout, employee, isOpen, setIsO
   const [isTeamLead, setIsTeamLead] = useState(false);
   const [teamHasWfh, setTeamHasWfh] = useState(false);
   const [isLeaveApprover, setIsLeaveApprover] = useState(false);
+    const [isComplaintMember, setIsComplaintMember] = useState(false);
   const [showWorkDay, setShowWorkDay] = useState(false);
   const [active, setActive] = useState(window.location.pathname);
   const [lockToast, setLockToast] = useState(false); // ✅ NEW — lock message toast
@@ -145,6 +148,24 @@ export default function EmployeeSidebar({ handleLogout, employee, isOpen, setIsO
       ...navItems.slice(-2),
     ];
   }
+
+  useEffect(() => {
+    const token = localStorage.getItem("employeeToken") || sessionStorage.getItem("employeeToken");
+    if (!token) return;
+    axios
+      .get(`${API_BASE}/api/complaints/committee/me`, { headers: { Authorization: `Bearer ${token}` } })
+      .then((r) => setIsComplaintMember(!!r.data?.isMember))
+      .catch(() => {});
+  }, []);
+
+  if (isComplaintMember) {
+    navItems = [
+      ...navItems.slice(0, -2),
+      { href: "/employee/complaint-committee", icon: Scale, label: "Complaint Committee" },
+      ...navItems.slice(-2),
+    ];
+  }
+  
   if (isLeaveApprover) {
     navItems = [
       ...navItems.slice(0, -2),

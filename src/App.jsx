@@ -80,6 +80,8 @@ import AdmissionReport from "./pages/employee/AdmissionReport";
 import MyAwards from "./pages/employee/MyAwards";
 import EmployeeWorkDay from "./pages/employee/EmployeeWorkDay";
 import EmployeeTeamTasks from "./pages/employee/EmployeeTeamTasks";
+import EmployeeComplaints from "./pages/employee/EmployeeComplaints";
+import ComplaintCommittee from "./pages/employee/ComplaintCommittee";
 
 /* HR */
 import HrDashboard from "./pages/hr/HrDashboard";
@@ -175,6 +177,7 @@ import HrActivity from "./pages/admin/HrActivity";
 import AdminAdmission from "./components/admin/AdminAdmission";
 import AdminAdmissionAccess from "./components/admin/AdminAdmissionAccess";
 import AdminAdmissionSettings from "./components/admin/AdminAdmissionSettings";
+import AdminComplaints from "./pages/admin/AdminComplaints";
 
 /* Channel */
 import ChannelDashboard from "./pages/Channel/ChannelDashboard";
@@ -300,6 +303,8 @@ function App() {
         <Route path="/employee/announcements" element={<EmployeeAnnouncements />} />
         <Route path="/employee/my-payslips" element={<MyPayslips />} />
         <Route path="/employee/raise-ticket" element={<RaiseTicket />} />
+               <Route path="/employee/complaints" element={<EmployeeProtectedRoute><EmployeeComplaints /></EmployeeProtectedRoute>} />
+        <Route path="/employee/complaint-committee" element={<EmployeeProtectedRoute><ComplaintCommittee /></EmployeeProtectedRoute>} />
         <Route path="/employee/feedback" element={<EmployeeFeedback />} />
         <Route path="/employee/my-advance" element={<MyAdvances />} />
         <Route path="/employee/products" element={<EmployeeProtectedRoute> <EmployeeProductManagement />  </EmployeeProtectedRoute>} />
@@ -437,6 +442,7 @@ function App() {
           <Route path="updates" element={<AdminUpdates />} />
           <Route path="hr-accounts" element={<ManageHrAccounts />} />
           <Route path="hr-activity" element={<HrActivity />} />
+           <Route path="complaints" element={<AdminComplaints />} />
           <Route path="pending-approvals" element={<AdminPendingApprovals />} />
           <Route path="award-approvals" element={<AwardApprovals />} />
                     <Route path="notifications" element={<AdminNotifications />} />

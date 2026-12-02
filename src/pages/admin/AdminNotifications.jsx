@@ -10,6 +10,8 @@ const TYPE_ICON = {
   admin_lead: "📈",
   admin_applicant: "🎓",
   admin_admission: "📝",
+  complaint_new: "🛡️",
+  complaint_status: "🛡️",
   general: "🔔",
 };
 
