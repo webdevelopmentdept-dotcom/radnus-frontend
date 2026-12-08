@@ -127,6 +127,42 @@ function OwnerBadge({ role }) {
   return <span className="owner-badge" style={{ background: s.bg, color: s.color }}>{label}</span>;
 }
 
+// View previous months' KPIs before copying
+function VersionViewer({ versions, onCopy }) {
+  const [open, setOpen] = useState(false);
+  const btn = { padding: "9px 16px", border: "1px solid #2563eb", borderRadius: 7, background: "#fff", color: "#2563eb", fontSize: 13, fontWeight: 600, cursor: "pointer", whiteSpace: "nowrap" };
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)} disabled={!versions.length} style={{ ...btn, opacity: versions.length ? 1 : 0.5 }}>View</button>
+      {open && (
+        <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.5)", zIndex: 1100, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
+          <div style={{ background: "#fff", borderRadius: 12, width: "100%", maxWidth: 650, maxHeight: "85vh", overflowY: "auto", padding: 20 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
+              <h3 style={{ margin: 0, fontSize: 16, color: "#1a1a2e" }}>Previous month KPIs</h3>
+              <button type="button" onClick={() => setOpen(false)} style={{ background: "none", border: "none", fontSize: 20, cursor: "pointer", color: "#6b7280" }}>✕</button>
+            </div>
+            {versions.map(v => (
+              <div key={v._id} style={{ border: "1px solid #e5e7eb", borderRadius: 10, padding: 14, marginBottom: 12 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+                  <strong style={{ fontSize: 14, color: "#1a1a2e" }}>{v.month}</strong>
+                  <button type="button" onClick={() => { onCopy(v._id); setOpen(false); }} style={btn}>Copy this</button>
+                </div>
+                {v.kpi_items.map((item, i) => (
+                  <div key={item._id || i} style={{ display: "flex", justifyContent: "space-between", gap: 12, padding: "8px 0", borderTop: "1px solid #f3f4f6", fontSize: 13, color: "#374151" }}>
+                    <span style={{ flex: 1, overflowWrap: "anywhere" }}>{i + 1}. {item.kpi_name}</span>
+                    <span style={{ whiteSpace: "nowrap", color: "#6b7280" }}>{item.target} {item.unit} | <b>{item.weight}%</b></span>
+                  </div>
+                ))}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
+
 export default function KpiTemplates() {
   const [templates, setTemplates] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -156,6 +192,14 @@ export default function KpiTemplates() {
   const [showMonthEditModal, setShowMonthEditModal] = useState(false);
   const [editingMonthVersion, setEditingMonthVersion] = useState(null);
   const [savingMonthVersion, setSavingMonthVersion] = useState(false);
+
+  // Copy KPIs from another employee / template
+  const [assignments, setAssignments] = useState([]);
+  const [copyDept, setCopyDept] = useState("");
+  const [copySource, setCopySource] = useState("");
+  const [copyVersions, setCopyVersions] = useState([]);
+  const [copyVersion, setCopyVersion] = useState("");
+  const [versionMonth, setVersionMonth] = useState({ month: "", year: "" });
 
   useEffect(() => { fetchTemplates(); fetchPrograms(); }, []);
 
@@ -250,6 +294,99 @@ export default function KpiTemplates() {
   const openCreate = () => {
     setForm(defaultForm); setRoles([]); setEditingId(null);
     setShowAddProg(false); setNewProgName(""); setShowModal(true);
+    setCopyDept(""); setCopySource("");
+    const now = new Date();
+    setVersionMonth({ month: MONTHS[now.getMonth()], year: String(now.getFullYear()) });
+    fetchAssignments();
+  };
+
+  const fetchAssignments = async () => {
+    try {
+      const res = await fetch(`${API_BASE}/api/kpi-assignments`);
+      const data = await res.json();
+      if (data.success) setAssignments(data.data);
+      else showToast("Could not load employee KPIs", "error");
+    } catch {
+      showToast("Could not load employee KPIs", "error");
+    }
+  };
+
+  const sameDept = (a, b) => (a || "").trim().toLowerCase() === (b || "").trim().toLowerCase();
+
+  const monthRank = (label = "") => {
+    const [m, y] = label.split(" ");
+    return Number(y) * 12 + MONTHS.indexOf(m);
+  };
+
+  // One entry per employee: their latest assigned month
+  const latestByEmployee = {};
+  assignments.forEach(a => {
+    if (a.status === "cancelled" || !a.month_version_id?.kpi_items?.length) return;
+    if (!sameDept(a.employee_id?.department, copyDept)) return;
+    const prev = latestByEmployee[a.employee_id._id];
+    if (!prev || monthRank(a.month_version_id.month) > monthRank(prev.month_version_id.month))
+      latestByEmployee[a.employee_id._id] = a;
+  });
+  const employeeSources = Object.values(latestByEmployee)
+    .sort((a, b) => a.employee_id.name.localeCompare(b.employee_id.name));
+  const templateSources = templates.filter(t => sameDept(t.department, copyDept));
+
+  const handleCopyFrom = (value) => {
+    setCopySource(value);
+    setCopyVersions([]); setCopyVersion("");
+    if (!value) return;
+    const [type, id] = value.split(":");
+    const assignment = type === "emp" ? employeeSources.find(a => a._id === id) : null;
+    const templateId = assignment ? assignment.template_id?._id : id;
+    const template = templates.find(t => t._id === templateId) || assignment?.template_id;
+    const items = assignment ? assignment.month_version_id.kpi_items : template?.kpi_items;
+    if (!items?.length) return showToast("No KPIs found to copy", "error");
+
+    const department = template?.department || copyDept;
+    setForm(f => ({
+      ...f,
+      department,
+      role: template?.role || f.role,
+      description: template?.description || f.description,
+      // drop _id so the new template gets its own KPI ids
+      kpi_items: items.map(({ _id, program_targets, ...item }) => ({
+        ...defaultItem, ...item,
+        program_targets: (program_targets || []).map(({ _id, ...p }) => p)
+      }))
+    }));
+    preloadRoles(department);
+    showToast(`${items.length} KPIs copied. Edit and save.`);
+    loadCopyVersions(templateId, assignment?.month_version_id?._id);
+  };
+
+  const loadCopyVersions = async (templateId, selectedId = "") => {
+    try {
+      const res = await fetch(`${MONTH_VERSION_API}?template_id=${templateId}`);
+      const data = await res.json();
+      if (!data.success) return showToast("Could not load versions", "error");
+      setCopyVersions([...data.data].sort((a, b) => monthRank(b.month) - monthRank(a.month)));
+      setCopyVersion(selectedId);
+    } catch {
+      showToast("Could not load versions", "error");
+    }
+  };
+
+  const handleCopyVersion = (versionId) => {
+    const [type, id] = copySource.split(":");
+    const templateId = type === "emp" ? employeeSources.find(a => a._id === id)?.template_id?._id : id;
+    const items = versionId
+      ? copyVersions.find(v => v._id === versionId)?.kpi_items
+      : templates.find(t => t._id === templateId)?.kpi_items;
+    if (!items?.length) return showToast("No KPIs in this version", "error");
+    setCopyVersion(versionId);
+    setForm(f => ({
+      ...f,
+      kpi_items: items.map(({ _id, program_targets, ...item }) => ({
+        ...defaultItem, ...item,
+        program_targets: (program_targets || []).map(({ _id, ...p }) => p)
+      }))
+    }));
+    showToast(`${items.length} KPIs copied. Edit and save.`);
   };
 
   const openEdit = (t) => {
@@ -361,7 +498,19 @@ export default function KpiTemplates() {
       });
       const data = await res.json();
       if (data.success) {
-        showToast(editingId ? "Template updated!" : "Template created!");
+        let monthError = "";
+        if (!editingId && versionMonth.month) {
+          try {
+            const vRes = await fetch(MONTH_VERSION_API, {
+              method: "POST", headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ template_id: data.data._id, month: `${versionMonth.month} ${versionMonth.year}` })
+            });
+            const vData = await vRes.json();
+            if (!vData.success) monthError = vData.message || "unknown error";
+          } catch { monthError = "server error"; }
+        }
+        if (monthError) showToast(`Template saved, but month not created: ${monthError}. Add it from Months.`, "error");
+        else showToast(editingId ? "Template updated!" : "Template created!");
         fetchTemplates(); closeModal();
       } else { showToast(data.message || "Error", "error"); }
     } catch { showToast("Server error", "error"); }
@@ -378,41 +527,41 @@ export default function KpiTemplates() {
   };
 
   const handleDuplicate = async (t) => {
-  try {
-    const payload = {
-      template_name: `Copy of ${t.template_name}`,
-      role: t.role,
-      department: t.department,
-      description: t.description || "",
-      is_admission: t.is_admission || false,
-      program: t.program || "",
-      kpi_items: t.kpi_items.map(item => ({
-        kpi_name: item.kpi_name,
-        target: item.target,
-        unit: item.unit,
-        weight: item.weight,
-        frequency: item.frequency,
-        owner_role: item.owner_role,
-        notes: item.notes || "",
-        is_admission_kpi: item.is_admission_kpi || false,
-        program_targets: item.program_targets || []
-      }))
-    };
-    const res  = await fetch(KPI_API, {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload)
-    });
-    const data = await res.json();
-    if (data.success) {
-      showToast("Template duplicated!");
-      fetchTemplates();
-    } else {
-      showToast(data.message || "Duplicate failed", "error");
+    try {
+      const payload = {
+        template_name: `Copy of ${t.template_name}`,
+        role: t.role,
+        department: t.department,
+        description: t.description || "",
+        is_admission: t.is_admission || false,
+        program: t.program || "",
+        kpi_items: t.kpi_items.map(item => ({
+          kpi_name: item.kpi_name,
+          target: item.target,
+          unit: item.unit,
+          weight: item.weight,
+          frequency: item.frequency,
+          owner_role: item.owner_role,
+          notes: item.notes || "",
+          is_admission_kpi: item.is_admission_kpi || false,
+          program_targets: item.program_targets || []
+        }))
+      };
+      const res = await fetch(KPI_API, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (data.success) {
+        showToast("Template duplicated!");
+        fetchTemplates();
+      } else {
+        showToast(data.message || "Duplicate failed", "error");
+      }
+    } catch {
+      showToast("Duplicate failed", "error");
     }
-  } catch {
-    showToast("Duplicate failed", "error");
-  }
-};
+  };
 
   // ===== MONTH MANAGEMENT FUNCTIONS =====
   const fetchMonthVersions = async (templateId) => {
@@ -483,6 +632,51 @@ export default function KpiTemplates() {
   const openEditMonthVersion = (version) => {
     setEditingMonthVersion(JSON.parse(JSON.stringify(version)));
     setShowMonthEditModal(true);
+    setCopyDept(selectedTemplateForMonths?.department || "");
+    setCopySource(""); setCopyVersions([]); setCopyVersion("");
+    fetchAssignments();
+  };
+
+  // Replace this month's list. Same-name KPIs keep their id, so logged data stays linked.
+  const applyToMonth = (items) => {
+    if (!items?.length) return showToast("No KPIs found to copy", "error");
+    setEditingMonthVersion(v => ({
+      ...v,
+      kpi_items: items.map(({ _id, program_targets, ...item }) => {
+        const old = v.kpi_items.find(o => o.kpi_name === item.kpi_name);
+        return {
+          ...item,
+          ...(old?._id && { _id: old._id }),
+          program_targets: (program_targets || []).map(({ _id, ...p }) => p)
+        };
+      })
+    }));
+    showToast(`${items.length} KPIs copied. Edit and save.`);
+  };
+
+  const sourceTemplateId = (value) => {
+    const [type, id] = value.split(":");
+    return type === "emp" ? employeeSources.find(a => a._id === id)?.template_id?._id : id;
+  };
+
+  const handleMonthCopyFrom = (value) => {
+    setCopySource(value);
+    setCopyVersions([]); setCopyVersion("");
+    if (!value) return;
+    const [type, id] = value.split(":");
+    const assignment = type === "emp" ? employeeSources.find(a => a._id === id) : null;
+    const templateId = sourceTemplateId(value);
+    applyToMonth(assignment
+      ? assignment.month_version_id.kpi_items
+      : templates.find(t => t._id === templateId)?.kpi_items);
+    loadCopyVersions(templateId, assignment?.month_version_id?._id);
+  };
+
+  const handleMonthCopyVersion = (versionId) => {
+    setCopyVersion(versionId);
+    applyToMonth(versionId
+      ? copyVersions.find(v => v._id === versionId)?.kpi_items
+      : templates.find(t => t._id === sourceTemplateId(copySource))?.kpi_items);
   };
 
   const closeMonthEditModal = () => {
@@ -733,6 +927,65 @@ export default function KpiTemplates() {
             </div>
 
             <div className="modal-inner" style={{ padding: "24px" }}>
+
+              {/* Copy from + first month (create only) */}
+              {!editingId && (
+                <div style={{ marginBottom: 20, padding: "14px 16px", background: "#eff6ff", border: "1px solid #bfdbfe", borderRadius: 10 }}>
+                  <p style={{ margin: "0 0 10px", fontSize: 13, fontWeight: 700, color: "#1d4ed8" }}>📋 Copy KPIs from (optional)</p>
+                  <div className="modal-grid" style={{ display: "grid", gap: 12, marginBottom: 14 }}>
+                    <div>
+                      <label style={labelStyle}>Department</label>
+                      <select value={copyDept} onChange={e => { setCopyDept(e.target.value); setCopySource(""); }} style={inputStyle}>
+                        <option value="">Select Department</option>
+                        {departments.map(d => <option key={d._id} value={d.name}>{d.name}</option>)}
+                      </select>
+                    </div>
+                    <div>
+                      <label style={labelStyle}>Employee / Template</label>
+                      <select value={copySource} onChange={e => handleCopyFrom(e.target.value)} style={inputStyle} disabled={!copyDept}>
+                        <option value="">{!copyDept ? "Select dept first" : employeeSources.length + templateSources.length ? "Select to copy" : "No KPIs in this department"}</option>
+                        {employeeSources.length > 0 && (
+                          <optgroup label="Employees (latest assigned month)">
+                            {employeeSources.map(a => (
+                              <option key={a._id} value={`emp:${a._id}`}>{a.employee_id.name} - {a.template_id?.template_name} ({a.month_version_id.month})</option>
+                            ))}
+                          </optgroup>
+                        )}
+                        {templateSources.length > 0 && (
+                          <optgroup label="Templates (default KPIs)">
+                            {templateSources.map(t => <option key={t._id} value={`tpl:${t._id}`}>{t.template_name}</option>)}
+                          </optgroup>
+                        )}
+                      </select>
+                    </div>
+                  </div>
+                  {copySource && (
+                    <div style={{ marginBottom: 14 }}>
+                      <label style={labelStyle}>Which version to copy</label>
+                      <div style={{ display: "flex", gap: 8 }}>
+                        <select value={copyVersion} onChange={e => handleCopyVersion(e.target.value)} style={inputStyle}>
+                          <option value="">Template Default</option>
+                          {copyVersions.map(v => (
+                            <option key={v._id} value={v._id}>{v.month} ({v.kpi_items.length} KPIs)</option>
+                          ))}
+                        </select>
+                        <VersionViewer versions={copyVersions} onCopy={handleCopyVersion} />
+                      </div>
+                    </div>
+                  )}
+                  <label style={labelStyle}>New template: create month for</label>
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+                    <select value={versionMonth.month} onChange={e => setVersionMonth(v => ({ ...v, month: e.target.value }))} style={inputStyle}>
+                      <option value="">Don't create now</option>
+                      {MONTHS.map(m => <option key={m} value={m}>{m}</option>)}
+                    </select>
+                    <select value={versionMonth.year} onChange={e => setVersionMonth(v => ({ ...v, year: e.target.value }))} style={inputStyle}>
+                      {YEARS.map(y => <option key={y} value={y}>{y}</option>)}
+                    </select>
+                  </div>
+                </div>
+              )}
+
 
               {/* Basic Info */}
               <div className="modal-grid" style={{ display: "grid", gap: 16, marginBottom: 20 }}>
@@ -1239,6 +1492,43 @@ export default function KpiTemplates() {
 
             <div style={{ padding: "24px" }}>
 
+              {/* Copy KPIs into this month */}
+              <div style={{ marginBottom: 16, padding: "14px 16px", background: "#eff6ff", border: "1px solid #bfdbfe", borderRadius: 10 }}>
+                <p style={{ margin: "0 0 10px", fontSize: 13, fontWeight: 700, color: "#1d4ed8" }}>📋 Copy KPIs from (optional)</p>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 10 }}>
+                  <select value={copyDept} onChange={e => { setCopyDept(e.target.value); setCopySource(""); }} style={inputStyle}>
+                    <option value="">Select Department</option>
+                    {departments.map(d => <option key={d._id} value={d.name}>{d.name}</option>)}
+                  </select>
+                  <select value={copySource} onChange={e => handleMonthCopyFrom(e.target.value)} style={inputStyle} disabled={!copyDept}>
+                    <option value="">Employee / Template</option>
+                    {employeeSources.length > 0 && (
+                      <optgroup label="Employees (latest assigned month)">
+                        {employeeSources.map(a => (
+                          <option key={a._id} value={`emp:${a._id}`}>{a.employee_id.name} - {a.template_id?.template_name}</option>
+                        ))}
+                      </optgroup>
+                    )}
+                    {templateSources.length > 0 && (
+                      <optgroup label="Templates">
+                        {templateSources.map(t => <option key={t._id} value={`tpl:${t._id}`}>{t.template_name}</option>)}
+                      </optgroup>
+                    )}
+                  </select>
+                  {copySource && (
+                                        <div style={{ display: "flex", gap: 8 }}>
+                      <select value={copyVersion} onChange={e => handleMonthCopyVersion(e.target.value)} style={inputStyle}>
+                        <option value="">Template Default</option>
+                        {copyVersions.map(v => (
+                          <option key={v._id} value={v._id}>{v.month} ({v.kpi_items.length} KPIs)</option>
+                        ))}
+                      </select>
+                      <VersionViewer versions={copyVersions} onCopy={handleMonthCopyVersion} />
+                    </div>
+                  )}
+                </div>
+              </div>
+
               {/* ✅ NEW: Total Weight Display */}
               <div style={{
                 display: "flex",
@@ -1269,7 +1559,7 @@ export default function KpiTemplates() {
                   {/* KPI Header with Delete Button */}
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                      <span style={{ fontSize: 14, fontWeight: 700, color: "#1a1a2e" }}>{item.kpi_name || "Untitled KPI"}</span>
+                      <span style={{ fontSize: 14, fontWeight: 700, color: "#1a1a2e" }}>{idx + 1}. {item.kpi_name || "Untitled KPI"}</span>
                       {item.is_admission_kpi && <span className="adm-badge">🎓 Admission</span>}
                       <OwnerBadge role={item.owner_role || "self"} />
                     </div>
