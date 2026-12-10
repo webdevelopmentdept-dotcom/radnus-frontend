@@ -31,6 +31,7 @@ export default function KpiLeaderAccess() {
   const [editId, setEditId] = useState(null);
   const [leaderDept, setLeaderDept] = useState("");
   const [leaderId, setLeaderId] = useState("");
+  const [teamName, setTeamName] = useState("");
   const [memberDept, setMemberDept] = useState("");
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState([]);
@@ -79,9 +80,9 @@ export default function KpiLeaderAccess() {
     return map;
   }, [mappings, editId]);
 
+  // a leader can lead more than one team, so leaders who already have a team stay selectable
   const leaderOptions = employees.filter(e =>
-    (!leaderDept || e.department === leaderDept) &&
-    !mappings.some(m => m.leader_id?._id === e._id && m._id !== editId)
+    (!leaderDept || e.department === leaderDept)
   );
   const isTL = e => /(team\s*lead|team\s*leader|\bTL\b)/i.test(e.designation || "");
 
@@ -96,6 +97,7 @@ export default function KpiLeaderAccess() {
     setEditId(null);
     setLeaderId(preLeader?._id || "");
     setLeaderDept(preLeader?.department || "");
+    setTeamName("");
     setMemberDept(""); setSearch(""); setSelected([]);
     setPermKpi(true); setPermLeave(true);
     setLevels({}); setOriginalIds([]);
@@ -105,6 +107,7 @@ export default function KpiLeaderAccess() {
     setEditId(m._id);
     setLeaderId(m.leader_id._id);
     setLeaderDept(m.leader_id.department || "");
+    setTeamName(m.teamName || "");
     setMemberDept(""); setSearch("");
     setSelected(m.member_ids.map(x => x._id));
     setPermKpi(m.permissions?.kpi_view !== false);
@@ -122,6 +125,7 @@ export default function KpiLeaderAccess() {
   };
 
   const save = async () => {
+    if (!teamName.trim()) return alert("Enter a team name");
     if (!leaderId) return alert("Select a leader");
     if (!selected.length) return alert("Select at least 1 team member");
     if (!permKpi && !permLeave) return alert("Select at least one access (KPI view / Leave approval)");
@@ -136,9 +140,9 @@ export default function KpiLeaderAccess() {
     setSaving(true);
     try {
       if (editId) {
-        await axios.put(`${API_BASE}/api/kpi-leader/${editId}`, { member_ids: selected, permissions, member_levels }, authHeader());
+        await axios.put(`${API_BASE}/api/kpi-leader/${editId}`, { teamName: teamName.trim(), member_ids: selected, permissions, member_levels }, authHeader());
       } else {
-        await axios.post(`${API_BASE}/api/kpi-leader`, { leader_id: leaderId, member_ids: selected, permissions, member_levels }, authHeader());
+        await axios.post(`${API_BASE}/api/kpi-leader`, { leader_id: leaderId, teamName: teamName.trim(), member_ids: selected, permissions, member_levels }, authHeader());
       }
       setOpen(false);
       await load();
@@ -232,7 +236,10 @@ export default function KpiLeaderAccess() {
                   <tr key={m._id}>
                     <td data-label="Leader" style={S.td}><b>{m.leader_id?.name}</b><div style={{ color: "#6b7280", fontSize: 12 }}>{m.leader_id?.designation}</div><ActionedBy id={m._id} /></td>
                     <td data-label="Department" style={S.td}>{m.leader_id?.department}</td>
-                    <td data-label="Team" style={S.td}>{m.member_ids.length}</td>
+                    <td data-label="Team" style={S.td}>
+                      {m.teamName ? <b>{m.teamName}</b> : <span style={{ color: "#9ca3af", fontStyle: "italic" }}>Not named</span>}
+                      <div style={{ color: "#6b7280", fontSize: 12 }}>{m.member_ids.length} member{m.member_ids.length === 1 ? "" : "s"}</div>
+                    </td>
                     <td data-label="Members" style={S.td}>{m.member_ids.map(x => {
                       const lv = (m.member_levels || []).find(l => String(l.member_id) === String(x._id))?.level;
                       return (
@@ -264,6 +271,18 @@ export default function KpiLeaderAccess() {
         <div style={S.overlay} onClick={() => setOpen(false)}>
           <div style={S.modal} onClick={e => e.stopPropagation()}>
             <h3 style={{ marginTop: 0 }}>{editId ? "Edit Team" : "Add Team Leader"}</h3>
+
+            <div style={{ marginBottom: 16 }}>
+              <label style={{ display: "block", marginBottom: 4 }}>Team Name <span style={{ color: "#dc2626" }}>*</span></label>
+              <input
+                style={S.input}
+                placeholder="e.g. Sales Team A"
+                maxLength={60}
+                value={teamName}
+                onChange={e => setTeamName(e.target.value)}
+                autoFocus
+              />
+            </div>
 
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 16 }}>
               <div>
