@@ -146,6 +146,24 @@ const STYLES = `
     color: #1a1a2e;
     box-shadow: 0 1px 3px rgba(0,0,0,0.08);
   }
+    .ak-search-wrap { position: relative; }
+  .ak-search {
+    padding: 8px 30px 8px 12px;
+    width: 230px;
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: #374151;
+    background: #fff;
+    outline: none;
+  }
+  .ak-search:focus { border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,0.1); }
+  .ak-search-clear {
+    position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+    border: none; background: none; font-size: 18px; line-height: 1;
+    color: #9ca3af; cursor: pointer; padding: 0 4px;
+  }
   .ak-month-select {
     padding: 8px 12px;
     border: 1px solid #d1d5db;
@@ -173,7 +191,9 @@ const STYLES = `
     .ak-filter-bar { flex-direction: column !important; align-items: stretch !important; }
     .ak-status-tabs { width: 100%; }
     .ak-status-tab-btn { flex: 1; text-align: center; }
-    .ak-month-select { width: 100%; }
+        .ak-month-select { width: 100%; }
+    .ak-search-wrap { width: 100%; }
+    .ak-search { width: 100%; box-sizing: border-box; }
   }
   @media (max-width: 480px) {
     .ak-stats { grid-template-columns: 1fr !important; }
@@ -276,7 +296,8 @@ export default function AssignKpi() {
 
   // ✅ NEW: Filter states (status tab + month filter)
   const [statusTab, setStatusTab] = useState("all"); // "all" | "active" | "completed"
-  const [monthFilter, setMonthFilter] = useState("all");
+    const [monthFilter, setMonthFilter] = useState("all");
+  const [searchText, setSearchText] = useState("");
 
   const [form, setForm] = useState({
     employee_id: "", template_id: "", period_type: "monthly",
@@ -533,7 +554,18 @@ export default function AssignKpi() {
         matchMonth = false; // quarterly/annual-க்கு month filter apply ஆகாது
       }
     }
-    return matchStatus && matchMonth;
+        // search: employee name / email / department / template / role / period
+    const q = searchText.trim().toLowerCase();
+    const matchSearch = !q || [
+      a.employee_id?.name,
+      a.employee_id?.email,
+      a.employee_id?.department,
+      a.template_id?.template_name,
+      a.template_id?.role,
+      a.period,
+    ].some(v => (v || "").toLowerCase().includes(q));
+
+    return matchStatus && matchMonth && matchSearch;
   });
 
   return (
@@ -581,7 +613,20 @@ export default function AssignKpi() {
             <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: "#1a1a2e" }}>All Assignments</h3>
 
             {/* ✅ NEW: Status tabs + Month filter */}
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center" }}>
+                        <div style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center" }}>
+              <div className="ak-search-wrap">
+                <input
+                  className="ak-search"
+                  type="text"
+                  placeholder="Search name, email, template..."
+                  value={searchText}
+                  onChange={e => setSearchText(e.target.value)}
+                />
+                {searchText && (
+                  <button className="ak-search-clear" onClick={() => setSearchText("")} title="Clear">×</button>
+                )}
+              </div>
+
               <div className="ak-status-tabs">
                 {[
                   { id: "all", label: "All" },
@@ -624,7 +669,7 @@ export default function AssignKpi() {
             <div style={{ display: "flex", justifyContent: "center", marginBottom: 10 }}>
               <Inbox size={40} color="#d1d5db" />
             </div>
-            <p style={{ color: "#6b7280" }}>No assignments match the selected filter.</p>
+            <p style={{ color: "#6b7280" }}>No assignments match your search / filter.</p>
           </div>
         ) : (
           <>
