@@ -82,6 +82,7 @@ import EmployeeWorkDay from "./pages/employee/EmployeeWorkDay";
 import EmployeeTeamTasks from "./pages/employee/EmployeeTeamTasks";
 import EmployeeComplaints from "./pages/employee/EmployeeComplaints";
 import ComplaintCommittee from "./pages/employee/ComplaintCommittee";
+import ServiceTeamReport from "./pages/employee/ServiceTeamReport";
 
 /* HR */
 import HrDashboard from "./pages/hr/HrDashboard";
@@ -149,8 +150,8 @@ import AwardConfig from "./pages/hr/AwardConfig";
 import AwardEvaluation from "./pages/hr/AwardEvaluation";
 import SchemeProgress from "./pages/hr/SchemeProgress";
 import RewardsRegister from "./pages/hr/RewardsRegister";
-import AwardApprovals from "./pages/hr/AwardApprovals";   
-import RecognitionSettings from "./pages/hr/RecognitionSettings";  
+import AwardApprovals from "./pages/hr/AwardApprovals";
+import RecognitionSettings from "./pages/hr/RecognitionSettings";
 import WorkModeManager from "./pages/hr/WorkModeManager";
 import HrWorkTasks from "./pages/hr/HrWorkTasks";
 import HrWorkReports from "./pages/hr/HrWorkReports";
@@ -195,6 +196,7 @@ import ShopOwnerForm from "./components/radnusconnect/ShopOwnerForm";
 import JobBoard from "./components/radnusconnect/JobBoard";
 import TechnicianBoard from "./components/radnusconnect/TechnicianBoard";
 import PosterManager from "./components/admin/PosterManager";
+import AdminTelecallerReport from "./components/admin/AdminTelecallerReport";
 
 /* 🔐 EMPLOYEE PROTECTED ROUTE */
 const EmployeeProtectedRoute = ({ children }) => {
@@ -275,6 +277,7 @@ function App() {
         <Route path="/employee/my-team-kpi" element={<MyTeamKpi />} />
         <Route path="/employee/my-applications" element={<MyApplications />} />
         <Route path="/employee/team-leave" element={<TeamLeaveRequests />} />
+        <Route path="/employee/service-team-report" element={<ServiceTeamReport />} />
         <Route path="/employee/my-salary" element={<MyPackage />} />
         <Route path="/employee/my-documents" element={<MyDocuments />} />
         <Route path="/employee/attendance" element={<EmployeeAttendance />} />
@@ -303,7 +306,7 @@ function App() {
         <Route path="/employee/announcements" element={<EmployeeAnnouncements />} />
         <Route path="/employee/my-payslips" element={<MyPayslips />} />
         <Route path="/employee/raise-ticket" element={<RaiseTicket />} />
-               <Route path="/employee/complaints" element={<EmployeeProtectedRoute><EmployeeComplaints /></EmployeeProtectedRoute>} />
+        <Route path="/employee/complaints" element={<EmployeeProtectedRoute><EmployeeComplaints /></EmployeeProtectedRoute>} />
         <Route path="/employee/complaint-committee" element={<EmployeeProtectedRoute><ComplaintCommittee /></EmployeeProtectedRoute>} />
         <Route path="/employee/feedback" element={<EmployeeFeedback />} />
         <Route path="/employee/my-advance" element={<MyAdvances />} />
@@ -332,9 +335,9 @@ function App() {
           <Route path="hr-reject" element={<HrRejected />} />
 
           <Route path="active-employees" element={<HrActiveEmployees />} />
-          <Route path="work-mode" element={<WorkModeManager />} /> 
+          <Route path="work-mode" element={<WorkModeManager />} />
           <Route path="work-tasks" element={<HrWorkTasks />} />
-          <Route path="work-reports" element={<HrWorkReports />} /> 
+          <Route path="work-reports" element={<HrWorkReports />} />
           <Route path="attendance/daily" element={<HRAttendancePage />} />
           <Route path="attendance/monthly" element={<HRAttendancePage />} />
 
@@ -388,10 +391,10 @@ function App() {
           <Route path="recognition/awards" element={<AwardsDashboard />} />
           <Route path="recognition/award-config" element={<AwardConfig />} />
           <Route path="recognition/award-config/:id/evaluate" element={<AwardEvaluation />} />
-          <Route path="recognition/award-config/:id/progress" element={<SchemeProgress />} /> 
+          <Route path="recognition/award-config/:id/progress" element={<SchemeProgress />} />
           <Route path="recognition/rewards-register" element={<RewardsRegister />} />
-          <Route path="recognition/award-approvals" element={<AwardApprovals />} />   
-          <Route path="recognition/settings" element={<RecognitionSettings />} />                 
+          <Route path="recognition/award-approvals" element={<AwardApprovals />} />
+          <Route path="recognition/settings" element={<RecognitionSettings />} />
           <Route path="recognition/impact-bonus" element={<ImpactBonusDashboard />} />
           <Route path="recognition/engagement-calendar" element={<EngagementCalendar />} />
 
@@ -442,10 +445,11 @@ function App() {
           <Route path="updates" element={<AdminUpdates />} />
           <Route path="hr-accounts" element={<ManageHrAccounts />} />
           <Route path="hr-activity" element={<HrActivity />} />
-           <Route path="complaints" element={<AdminComplaints />} />
+          <Route path="complaints" element={<AdminComplaints />} />
+          <Route path="telecaller-report" element={<AdminTelecallerReport />} />
           <Route path="pending-approvals" element={<AdminPendingApprovals />} />
           <Route path="award-approvals" element={<AwardApprovals />} />
-                    <Route path="notifications" element={<AdminNotifications />} />
+          <Route path="notifications" element={<AdminNotifications />} />
           <Route
             path="radnus-connect/shop-owners"
             element={<ShopOwnerList />}
