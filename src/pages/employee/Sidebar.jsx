@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import axios from "axios";
-import { ShieldAlert, Scale } from "lucide-react";
+import { ShieldAlert, Scale, Headphones } from "lucide-react";
 import {
   FileText, Building2, LayoutDashboard, User,
   LogOut, TrendingUp, ClipboardList, Wallet,
@@ -148,6 +148,14 @@ export default function EmployeeSidebar({ handleLogout, employee, isOpen, setIsO
       ...navItems.slice(-2),
     ];
   }
+
+  if (isTeamLead) {
+  navItems = [
+    ...navItems.slice(0, -2),
+    { href: "/employee/service-team-report", icon: Headphones, label: "Service Team Report" },
+    ...navItems.slice(-2),
+  ];
+}
 
   useEffect(() => {
     const token = localStorage.getItem("employeeToken") || sessionStorage.getItem("employeeToken");

@@ -99,6 +99,13 @@ export default function AdminSidebar() {
       ],
     },
 
+        {
+      module: "Billing Reports",
+      items: [
+        { name: "Telecaller Report", path: "/admin/telecaller-report", icon: "bi-headset" },
+      ],
+    },
+
     {
       module: "Settings",
       items: [
