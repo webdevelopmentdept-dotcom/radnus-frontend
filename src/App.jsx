@@ -206,6 +206,12 @@ const EmployeeProtectedRoute = ({ children }) => {
   return token ? children : <Navigate to="/employee/login" replace />;
 };
 
+/* HR PROTECTED ROUTE */
+const HrProtectedRoute = ({ children }) => {
+  const token = localStorage.getItem("hrToken");
+  return token ? children : <Navigate to="/hr/login" replace />;
+};
+
 function App() {
   const location = useLocation();
 
@@ -272,44 +278,44 @@ function App() {
           }
         />
 
-        <Route path="/employee/performance" element={<MyPerformance />} />
-        <Route path="/employee/self-assessment" element={<SelfAssessment />} />
-        <Route path="/employee/my-team-kpi" element={<MyTeamKpi />} />
-        <Route path="/employee/my-applications" element={<MyApplications />} />
-        <Route path="/employee/team-leave" element={<TeamLeaveRequests />} />
-        <Route path="/employee/service-team-report" element={<ServiceTeamReport />} />
-        <Route path="/employee/my-salary" element={<MyPackage />} />
-        <Route path="/employee/my-documents" element={<MyDocuments />} />
-        <Route path="/employee/attendance" element={<EmployeeAttendance />} />
-        <Route path="/employee/work-day" element={<EmployeeWorkDay />} />
-        <Route path="/employee/team-tasks" element={<EmployeeTeamTasks />} />
-        <Route path="/employee/notifications" element={<EmployeeNotifications />} />
-        <Route path="/employee/profile" element={<MyProfile />} />
-        <Route path="/employee/360-feedback" element={<FeedbackFill />} />
-        <Route path="/employee/dashboard/impact-bonus" element={<ImpactBonusEmployee />} />
-        <Route path="/employee/my-awards" element={<MyAwards />} />
-        <Route path="/employee/wellness" element={<WellnessEmployee />} />
-        <Route path="/employee/clubs" element={<Myclubs />} />
-        <Route path="/employee/leadership-track" element={<EmployeeLeadershipTrack />} />
+        <Route path="/employee/performance" element={<EmployeeProtectedRoute><MyPerformance /></EmployeeProtectedRoute>} />
+        <Route path="/employee/self-assessment" element={<EmployeeProtectedRoute><SelfAssessment /></EmployeeProtectedRoute>} />
+        <Route path="/employee/my-team-kpi" element={<EmployeeProtectedRoute><MyTeamKpi /></EmployeeProtectedRoute>} />
+        <Route path="/employee/my-applications" element={<EmployeeProtectedRoute><MyApplications /></EmployeeProtectedRoute>} />
+        <Route path="/employee/team-leave" element={<EmployeeProtectedRoute><TeamLeaveRequests /></EmployeeProtectedRoute>} />
+        <Route path="/employee/service-team-report" element={<EmployeeProtectedRoute><ServiceTeamReport /></EmployeeProtectedRoute>} />
+        <Route path="/employee/my-salary" element={<EmployeeProtectedRoute><MyPackage /></EmployeeProtectedRoute>} />
+        <Route path="/employee/my-documents" element={<EmployeeProtectedRoute><MyDocuments /></EmployeeProtectedRoute>} />
+        <Route path="/employee/attendance" element={<EmployeeProtectedRoute><EmployeeAttendance /></EmployeeProtectedRoute>} />
+        <Route path="/employee/work-day" element={<EmployeeProtectedRoute><EmployeeWorkDay /></EmployeeProtectedRoute>} />
+        <Route path="/employee/team-tasks" element={<EmployeeProtectedRoute><EmployeeTeamTasks /></EmployeeProtectedRoute>} />
+        <Route path="/employee/notifications" element={<EmployeeProtectedRoute><EmployeeNotifications /></EmployeeProtectedRoute>} />
+        <Route path="/employee/profile" element={<EmployeeProtectedRoute><MyProfile /></EmployeeProtectedRoute>} />
+        <Route path="/employee/360-feedback" element={<EmployeeProtectedRoute><FeedbackFill /></EmployeeProtectedRoute>} />
+        <Route path="/employee/dashboard/impact-bonus" element={<EmployeeProtectedRoute><ImpactBonusEmployee /></EmployeeProtectedRoute>} />
+        <Route path="/employee/my-awards" element={<EmployeeProtectedRoute><MyAwards /></EmployeeProtectedRoute>} />
+        <Route path="/employee/wellness" element={<EmployeeProtectedRoute><WellnessEmployee /></EmployeeProtectedRoute>} />
+        <Route path="/employee/clubs" element={<EmployeeProtectedRoute><Myclubs /></EmployeeProtectedRoute>} />
+        <Route path="/employee/leadership-track" element={<EmployeeProtectedRoute><EmployeeLeadershipTrack /></EmployeeProtectedRoute>} />
         <Route path="/employee/life-vision" element={<EmployeeProtectedRoute><MyLifeVision /></EmployeeProtectedRoute>} />
         <Route path="/employee/team-life-goals" element={<EmployeeProtectedRoute><TeamSharedGoals /></EmployeeProtectedRoute>} />
-        <Route path="/employee/retention" element={<EmployeeRetentionPlan />} />
-        <Route path="/employee/alumni-network" element={<AlumniNetworkEmployee />} />
-        <Route path="/employee/training" element={<TrainingRoadmapEmployee />} />
-        <Route path="/employee/appraisal" element={<EmployeeAppraisal />} />
-        <Route path="/employee/my-incentive" element={<MyIncentive />} />
-        <Route path="/employee/policies" element={<EmployeePolicies />} />
-        <Route path="/employee/sops" element={<EmployeeSOPView />} />
-        <Route path="/employee/hr-induction" element={<EmployeeHrInduction />} />
+        <Route path="/employee/retention" element={<EmployeeProtectedRoute><EmployeeRetentionPlan /></EmployeeProtectedRoute>} />
+        <Route path="/employee/alumni-network" element={<EmployeeProtectedRoute><AlumniNetworkEmployee /></EmployeeProtectedRoute>} />
+        <Route path="/employee/training" element={<EmployeeProtectedRoute><TrainingRoadmapEmployee /></EmployeeProtectedRoute>} />
+        <Route path="/employee/appraisal" element={<EmployeeProtectedRoute><EmployeeAppraisal /></EmployeeProtectedRoute>} />
+        <Route path="/employee/my-incentive" element={<EmployeeProtectedRoute><MyIncentive /></EmployeeProtectedRoute>} />
+        <Route path="/employee/policies" element={<EmployeeProtectedRoute><EmployeePolicies /></EmployeeProtectedRoute>} />
+        <Route path="/employee/sops" element={<EmployeeProtectedRoute><EmployeeSOPView /></EmployeeProtectedRoute>} />
+        <Route path="/employee/hr-induction" element={<EmployeeProtectedRoute><EmployeeHrInduction /></EmployeeProtectedRoute>} />
         <Route path="/employee/forgot-password" element={<ForgotPassword />} />
         <Route path="/employee/reset-password/:token" element={<ResetPassword />} />
-        <Route path="/employee/announcements" element={<EmployeeAnnouncements />} />
-        <Route path="/employee/my-payslips" element={<MyPayslips />} />
-        <Route path="/employee/raise-ticket" element={<RaiseTicket />} />
+        <Route path="/employee/announcements" element={<EmployeeProtectedRoute><EmployeeAnnouncements /></EmployeeProtectedRoute>} />
+        <Route path="/employee/my-payslips" element={<EmployeeProtectedRoute><MyPayslips /></EmployeeProtectedRoute>} />
+        <Route path="/employee/raise-ticket" element={<EmployeeProtectedRoute><RaiseTicket /></EmployeeProtectedRoute>} />
         <Route path="/employee/complaints" element={<EmployeeProtectedRoute><EmployeeComplaints /></EmployeeProtectedRoute>} />
         <Route path="/employee/complaint-committee" element={<EmployeeProtectedRoute><ComplaintCommittee /></EmployeeProtectedRoute>} />
-        <Route path="/employee/feedback" element={<EmployeeFeedback />} />
-        <Route path="/employee/my-advance" element={<MyAdvances />} />
+        <Route path="/employee/feedback" element={<EmployeeProtectedRoute><EmployeeFeedback /></EmployeeProtectedRoute>} />
+        <Route path="/employee/my-advance" element={<EmployeeProtectedRoute><MyAdvances /></EmployeeProtectedRoute>} />
         <Route path="/employee/products" element={<EmployeeProtectedRoute> <EmployeeProductManagement />  </EmployeeProtectedRoute>} />
         <Route path="/employee/loan-process" element={<EmployeeProtectedRoute>  <LoanProcess /> </EmployeeProtectedRoute>} />
         <Route path="/employee/loan-process-report" element={<EmployeeProtectedRoute>  <LoanProcessReport /> </EmployeeProtectedRoute>} />
@@ -320,7 +326,14 @@ function App() {
 
         {/* HR Routes */}
 
-        <Route path="/hr/dashboard" element={<HrDashboard />}>
+        <Route
+          path="/hr/dashboard"
+          element={
+            <HrProtectedRoute>
+              <HrDashboard />
+            </HrProtectedRoute>
+          }
+        >
 
           <Route index element={<HrDashboardHome />} />
 
