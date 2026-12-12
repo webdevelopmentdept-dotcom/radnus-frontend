@@ -189,6 +189,7 @@ export default function LoanProcessReport() {
       if (appStatus === "COMPLETED" && !done) return false;
       if (appStatus === "IN_PROGRESS" && (!ownerId || done)) return false;
       if (appStatus === "NOT_TAKEN" && (ownerId || done)) return false;
+      if (appStatus === "REAPPLIED" && !((c.application?.reapplication?.count || 0) > 0)) return false;
       return true;
     }
     // ── Followup tab ──
@@ -475,12 +476,12 @@ export default function LoanProcessReport() {
                   <thead>
                     <tr>
                       <th>#</th><th>Employee</th><th>Taken</th><th>In Progress</th>
-                      <th>Completed</th><th>Completion %</th><th>Completed Loan Value</th>
+                      <th>Completed</th><th>Completion %</th><th>Completed Loan Value</th><th>Reapplied</th>
                     </tr>
                   </thead>
                   <tbody>
                     {applicationBreakdown.length === 0 && (
-                      <tr><td colSpan={7} style={{ color: "var(--lp-text-muted)" }}>No applications taken yet.</td></tr>
+                      <tr><td colSpan={8} style={{ color: "var(--lp-text-muted)" }}>No applications taken yet.</td></tr>
                     )}
                     {applicationBreakdown.map((s, i) => (
                       <tr key={s._id}>
@@ -491,6 +492,7 @@ export default function LoanProcessReport() {
                         <td>{s.completed}</td>
                         <td>{s.completionRate}%</td>
                         <td>{formatRupee(s.completedValue)}</td>
+                        <td>{s.reapplied ? `↻ ${s.reapplied}` : "—"}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -622,6 +624,7 @@ export default function LoanProcessReport() {
               <select value={appStatus} onChange={(e) => setAppStatus(e.target.value)}>
                 <option value="">All Status</option>
                 <option value="NOT_TAKEN">Not taken</option>
+                <option value="REAPPLIED">↻ Reapplied</option>
                 <option value="IN_PROGRESS">In progress</option>
                 <option value="COMPLETED">Completed</option>
               </select>
@@ -732,6 +735,11 @@ export default function LoanProcessReport() {
                   <div className="lpr-sub">
                     {c.contactNo}{c.alternateContactNo ? " / " + c.alternateContactNo : ""} {c.loanDate ? `· ${new Date(c.loanDate).toLocaleDateString()}` : ""}
                   </div>
+                  {(c.application?.reapplication?.count || 0) > 0 && (
+                    <div className="lpr-sub" style={{ color: "#c2410c", fontWeight: 600 }}>
+                      ↻ Reapplied{c.application.reapplication.count > 1 ? ` ×${c.application.reapplication.count}` : ""} · {fmtDate(c.application.reapplication.lastAt)}
+                    </div>
+                  )}
                   {c.application?.assignedTo?.name && (
                     <div className="lpr-sub">
                       {c.application.status === "COMPLETED" ? "✅" : "📝"} Application: {c.application.assignedTo.name}
@@ -797,6 +805,11 @@ export default function LoanProcessReport() {
                         <div className="lpr-info-item"><b>Taken on</b>{fmtDate(c.application?.assignedTo?.assignedAt)}</div>
                         <div className="lpr-info-item"><b>Status</b>{c.application?.status === "COMPLETED" ? "Completed" : "In progress"}</div>
                         <div className="lpr-info-item"><b>Completed on</b>{c.application?.status === "COMPLETED" ? fmtDate(c.application?.completedAt) : "—"}</div>
+                        {(c.application?.reapplication?.history || []).map((h) => (
+                          <div className="lpr-info-item" key={h._id} style={{ color: "#c2410c" }}>
+                            <b>↻ Reapplied on</b>{fmtDate(h.at)} — {h.reason} (by {h.byName})
+                          </div>
+                        ))}
                       </div>
                     </>
                   )}

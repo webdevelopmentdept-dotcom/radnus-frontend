@@ -145,15 +145,18 @@ export default function LoanFollowup() {
     const key = `${c._id}-${step}`;
     const cur = c.followup?.[step] || {};
     const draft = reasonDraft[key];
-    const reason = state === ""
-      ? ""
-      : String(draft !== undefined ? draft : cur.state === state ? cur.reason || "" : "").trim();
+    const reason = state === "" ? "" : String(draft || "").trim();
     if (state === "REJECTED" && !reason) {
-      alert("Please enter the reason before saving 'Rejected'.");
+      alert("Please type the reason, then click 'Rejected'.");
       return;
     }
     const ok = await callApi(key, `/api/loan-followup/${c._id}/step`, { step, state, reason });
     if (ok) setReasonDraft((p) => { const n = { ...p }; delete n[key]; return n; });
+  };
+
+  const deleteNote = async (c, step, index) => {
+    if (!window.confirm(`Delete Step ${index + 1}? This cannot be undone.`)) return;
+    await callApi(`${c._id}-${step}`, `/api/loan-followup/${c._id}/note`, { step, index }, "DELETE");
   };
 
   // ── Claim / Release ──
@@ -226,19 +229,60 @@ export default function LoanFollowup() {
           </button>
         )}
         {canEdit && (
-          <input
-            className="lf-reason"
-            placeholder="Reason (required for Rejected) — type, then click an option"
-            value={reasonDraft[key] ?? ""}
-            onChange={(e) => setReasonDraft((p) => ({ ...p, [key]: e.target.value }))}
-          />
+          <>
+            <input
+              className="lf-reason"
+              placeholder="Type a note, then click '+ Add Note' (Reason required for Rejected)"
+              value={reasonDraft[key] ?? ""}
+              onChange={(e) => setReasonDraft((p) => ({ ...p, [key]: e.target.value }))}
+            />
+            <button
+              className="lf-addnote"
+              disabled={savingKey === key}
+              onClick={() => {
+                if (!String(reasonDraft[key] || "").trim()) { alert("Type a note first."); return; }
+                saveStep(c, step, s.state || "PENDING");
+              }}
+            >
+              + Add Note
+            </button>
+          </>
         )}
-        {s.state && (
-          <div className="lf-note">
-            {STATE_LABEL[s.state]} · {fmtDate(s.updatedAt)} · {s.updatedByName}
-          </div>
-        )}
-        {s.reason && <div className="lf-note">📝 {s.reason}</div>}
+        {(() => {
+          const notes = s.notes?.length
+            ? s.notes
+            : s.reason
+              ? [{ text: s.reason, state: s.state, at: s.updatedAt, byName: s.updatedByName }]
+              : [];
+          if (!notes.length) {
+            return s.state ? (
+              <div className="lf-note">{STATE_LABEL[s.state]} · {fmtDate(s.updatedAt)} · {s.updatedByName}</div>
+            ) : null;
+          }
+          return (
+            <div className="lf-timeline">
+              {notes.map((n, i) => (
+                <div className="lf-tl-item" key={i}>
+                                    <div className="lf-tl-head">
+                    Step {i + 1}{n.state ? ` · ${STATE_LABEL[n.state] || n.state}` : ""}
+                    {canEdit && (
+                      <button
+                        className="lf-delnote"
+                        disabled={savingKey === key}
+                        onClick={() => deleteNote(c, step, i)}
+                        title="Delete this step"
+                      >
+                        🗑 Delete
+                      </button>
+                    )}
+                  </div>
+                  <div className="lf-tl-text">📝 {n.text}</div>
+                  <div className="lf-note">{fmtDate(n.at)} · {n.byName}</div>
+                </div>
+              ))}
+            </div>
+          );
+        })()}
       </div>
     );
   };
@@ -293,7 +337,15 @@ export default function LoanFollowup() {
         .lf-reason { width:100%; padding:8px 10px; border:1px solid #E4E7EE; border-radius:8px; font-size:13px; }
         .lf-note { font-size:11px; color:#64748B; margin-top:6px; }
         .lf-clear { background:none; border:none; color:#b91c1c; font-size:12px; font-weight:600; cursor:pointer; padding:0 0 6px; }
-        .lf-clear:disabled { opacity:.5; cursor:not-allowed; }
+                .lf-clear:disabled { opacity:.5; cursor:not-allowed; }
+        .lf-addnote { margin-top:6px; padding:6px 12px; border-radius:8px; border:1px solid #2A3EB1; background:#EEF1FD; color:#2A3EB1; font-size:12px; font-weight:700; cursor:pointer; }
+        .lf-addnote:disabled { opacity:.5; cursor:not-allowed; }
+        .lf-timeline { margin-top:8px; border-left:2px solid #CBD5E1; padding-left:10px; display:flex; flex-direction:column; gap:8px; }
+        .lf-tl-head { font-size:11px; font-weight:700; color:#2A3EB1; }
+        .lf-tl-text { font-size:13px; }
+        .lf-tl-head { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+        .lf-delnote { background:none; border:none; color:#b91c1c; font-size:11px; font-weight:600; cursor:pointer; padding:0; }
+        .lf-delnote:disabled { opacity:.5; cursor:not-allowed; }
         .lf-badge { font-size:11px; font-weight:700; padding:3px 10px; border-radius:20px; }
         .lf-badge.pending { background:#fff4d6; color:#8a6100; }
         .lf-badge.done { background:#E7F7F2; color:#0F9D80; }
@@ -473,7 +525,7 @@ export default function LoanFollowup() {
                     <div className="lf-info"><b>Loan Value</b>{c.loanValue ? `₹${Number(c.loanValue).toLocaleString("en-IN")}` : "—"}</div>
                     <div className="lf-info"><b>Bank Name</b>{c.bankName || "—"}</div>
                     <div className="lf-info"><b>IFSC Code</b>{c.ifscCode || "—"}</div>
-                       <div className="lf-info"><b>Contact No</b>{c.contactNo || "—"}</div>
+                    <div className="lf-info"><b>Contact No</b>{c.contactNo || "—"}</div>
                     <div className="lf-info"><b>Alternate Contact No</b>{c.alternateContactNo || "—"}</div>
                     <div className="lf-info"><b>Telecaller</b>{c.staffName || "—"}</div>
                     <div className="lf-info"><b>Communication Address</b>{c.communicationAddress || "—"}</div>

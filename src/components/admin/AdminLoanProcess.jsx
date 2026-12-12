@@ -114,6 +114,7 @@ export default function AdminLoanProcess() {
   );
 
   // Application employees filter ("" = all | "NOT_TAKEN" | <employeeId>)
+  const [reappliedOnly, setReappliedOnly] = useState(false);
   const [applicationStaffFilter, setApplicationStaffFilter] = useState(
     () => new URLSearchParams(window.location.search).get("applicationStaff") || ""
   );
@@ -221,9 +222,11 @@ export default function AdminLoanProcess() {
   // ── Apply followup employee + date range + scheme filter + sort on top of server-filtered list ──
   const baseCustomers = customers
     .filter((c) => {
+      if (reappliedOnly && !((c.application?.reapplication?.count || 0) > 0)) return false;
       if (!applicationStaffFilter) return true;
       const ownerId = c.application?.assignedTo?.employeeId;
       if (applicationStaffFilter === "NOT_TAKEN") return !ownerId && c.application?.status !== "COMPLETED";
+      if (applicationStaffFilter === "REAPPLIED") return (c.application?.reapplication?.count || 0) > 0;
       return String(ownerId || "") === applicationStaffFilter;
     })
     .filter((c) => {
@@ -261,13 +264,18 @@ export default function AdminLoanProcess() {
   const stageCounts = baseCustomers.reduce(
     (acc, c) => {
       acc[getStageKey(c)] += 1;
+      if ((c.application?.reapplication?.count || 0) > 0) acc.REAPPLIED += 1;
       return acc;
     },
-    { IN_PROGRESS: 0, WITH_FOLLOWUP: 0, NOT_SANCTIONED: 0, SANCTIONED: 0 }
+    { IN_PROGRESS: 0, WITH_FOLLOWUP: 0, NOT_SANCTIONED: 0, SANCTIONED: 0, REAPPLIED: 0 }
   );
 
   const displayedCustomers = stageFilter
-    ? baseCustomers.filter((c) => getStageKey(c) === stageFilter)
+  ? baseCustomers.filter((c) =>
+        stageFilter === "REAPPLIED"
+          ? (c.application?.reapplication?.count || 0) > 0
+          : getStageKey(c) === stageFilter
+      )
     : baseCustomers;
 
   // ── Workload summary of the selected followup employee ──
@@ -357,6 +365,7 @@ export default function AdminLoanProcess() {
     { key: "WITH_FOLLOWUP", label: "With Followup", count: stageCounts.WITH_FOLLOWUP },
     { key: "NOT_SANCTIONED", label: "Rejected", count: stageCounts.NOT_SANCTIONED },
     { key: "SANCTIONED", label: "Sanctioned", count: stageCounts.SANCTIONED },
+    { key: "REAPPLIED", label: "↻ Reapplied", count: stageCounts.REAPPLIED },
   ];
 
   return (
@@ -565,10 +574,16 @@ export default function AdminLoanProcess() {
           <option value="COMPLETED">Completed</option>
         </select>
 
+        <select value={reappliedOnly ? "YES" : ""} onChange={(e) => setReappliedOnly(e.target.value === "YES")}>
+          <option value="">All Applications</option>
+          <option value="YES">↻ Reapplied only</option>
+        </select>
+
         {/* Application employee filter */}
         <select value={applicationStaffFilter} onChange={(e) => setApplicationStaffFilter(e.target.value)}>
           <option value="">All Application Employees</option>
           <option value="NOT_TAKEN">Application not taken</option>
+          <option value="REAPPLIED">↻ Reapplied</option>
           {applicationStaffOptions.map(([id, name]) => (
             <option key={id} value={id}>{name}</option>
           ))}
@@ -691,8 +706,15 @@ export default function AdminLoanProcess() {
           <div className="alp-card" key={c._id}>
             <div className="alp-row" onClick={() => setExpandedId(isOpen ? null : c._id)}>
               <div>
-                <div className="alp-name">{c.customerName}</div>
-               <div className="alp-sub">{c.contactNo}{c.alternateContactNo ? " / " + c.alternateContactNo : ""} {c.mailId ? `· ${c.mailId}` : ""}</div>
+                <div className="alp-name">
+                  {c.customerName}
+                  {(app.reapplication?.count || 0) > 0 && (
+                    <span className="alp-badge" style={{ marginLeft: 8, background: "#ffedd5", color: "#c2410c" }}>
+                      ↻ Reapplied{app.reapplication.count > 1 ? ` ×${app.reapplication.count}` : ""} · {fmtDate(app.reapplication.lastAt)}
+                    </span>
+                  )}
+                </div>
+                <div className="alp-sub">{c.contactNo}{c.alternateContactNo ? " / " + c.alternateContactNo : ""} {c.mailId ? `· ${c.mailId}` : ""}</div>
                 {(appOwner.employeeId || app.status === "COMPLETED") && (
                   <div className={`alp-assign-chip ${app.status === "COMPLETED" ? "on" : ""}`}>
                     {app.status === "COMPLETED"
@@ -780,6 +802,11 @@ export default function AdminLoanProcess() {
                       <div className="alp-info-item"><b>Taken on</b>{fmtDate(appOwner.assignedAt)}</div>
                       <div className="alp-info-item"><b>Status</b>{app.status === "COMPLETED" ? "Completed" : "In progress"}</div>
                       <div className="alp-info-item"><b>Completed on</b>{app.status === "COMPLETED" ? fmtDate(app.completedAt) : "—"}</div>
+                      {(app.reapplication?.history || []).map((h) => (
+                        <div className="alp-info-item" key={h._id}>
+                          <b>↻ Reapplied on</b>{fmtDate(h.at)} — {h.reason} (by {h.byName})
+                        </div>
+                      ))}
                     </div>
                   </>
                 )}

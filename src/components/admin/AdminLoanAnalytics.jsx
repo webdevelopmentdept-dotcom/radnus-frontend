@@ -283,6 +283,10 @@ export default function AdminLoanAnalytics() {
               <div className="ala-metric-label">Completed</div>
               <div className="ala-metric-value accent">{ap.completed || 0}</div>
             </div>
+            <div className="ala-metric-card">
+              <div className="ala-metric-label">↻ Reapplied</div>
+              <div className="ala-metric-value warn">{ap.reapplied || 0}</div>
+            </div>
           </div>
 
           {/* ── Followup & Sanction cards ── */}
@@ -432,6 +436,7 @@ export default function AdminLoanAnalytics() {
                       <th>In Progress</th>
                       <th>Completed</th>
                       <th>Completion %</th>
+                      <th>Reapplied</th>
                       <th>Completed Loan Value</th>
                       <th>Avg Days to Complete</th>
                       <th></th>
@@ -446,6 +451,7 @@ export default function AdminLoanAnalytics() {
                         <td><span className="ala-pill warn">{s.pending}</span></td>
                         <td><span className="ala-pill ok">{s.completed}</span></td>
                         <td>{s.completionRate}%</td>
+                        <td>{s.reapplied ? <span className="ala-pill warn">↻ {s.reapplied}</span> : "—"}</td>
                         <td>{formatRupee(s.completedValue)}</td>
                         <td>{s.avgDaysToComplete === null ? "—" : `${s.avgDaysToComplete} d`}</td>
                         <td>
