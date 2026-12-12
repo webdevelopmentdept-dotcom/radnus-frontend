@@ -366,6 +366,9 @@ export default function LoanProcess() {
     const [appTab, setAppTab] = useState("pending");   // "pending" | "completed"
     const [appDate, setAppDate] = useState({});         // { [customerId]: "YYYY-MM-DD" }
     const [appSavingId, setAppSavingId] = useState(null);
+    const [reappFor, setReappFor] = useState(null);      // customer for the reapply modal
+    const [reappDate, setReappDate] = useState("");
+    const [reappReason, setReappReason] = useState("");
     const [appSearch, setAppSearch] = useState("");
     const [appSort, setAppSort] = useState("added");// "newest" | "oldest"
     const [appFrom, setAppFrom] = useState("");   // YYYY-MM-DD
@@ -504,6 +507,17 @@ export default function LoanProcess() {
         appCall(c._id, "complete", "PATCH", { date });
     };
 
+    const openReapply = (c) => { setReappFor(c); setReappDate(todayDate); setReappReason(""); };
+    const submitReapply = async () => {
+        if (!reappReason.trim()) { alert("Reason is required"); return; }
+        const ok = await appCall(reappFor._id, "reapply", "POST", { date: reappDate || todayDate, reason: reappReason.trim() });
+        if (ok) setReappFor(null);
+    };
+    const undoReapply = (c, h) => {
+        if (!window.confirm("Remove this reapplication mark?")) return;
+        appCall(c._id, `reapply/${h._id}`, "DELETE");
+    };
+
     const t = (d) => new Date(d).getTime() || 0;
 
     const SORTERS = {
@@ -530,23 +544,31 @@ export default function LoanProcess() {
     const completedApps = allCustomers
         .filter((c) => c.application?.status === "COMPLETED")
         .sort((a, b) => new Date(b.application.completedAt) - new Date(a.application.completedAt));
+    const isReapplied = (c) => (c.application?.reapplication?.count || 0) > 0;
+    const reappliedApps = completedApps
+        .filter(isReapplied)
+        .sort((a, b) => t(b.application?.reapplication?.lastAt) - t(a.application?.reapplication?.lastAt));
     const toDay = (d) => (d ? new Date(d).toLocaleDateString("en-CA") : ""); // local YYYY-MM-DD
 
     const matchesAppFilter = (c) => {
         const q = appSearch.trim().toLowerCase();
         if (q) {
-           const hay = `${c.customerName || ""} ${c.contactNo || ""} ${c.alternateContactNo || ""} ${c.staffId?.name || c.staffName || ""}`.toLowerCase();
+            const hay = `${c.customerName || ""} ${c.contactNo || ""} ${c.alternateContactNo || ""} ${c.staffId?.name || c.staffName || ""}`.toLowerCase();
             if (!hay.includes(q)) return false;
         }
         // Pending tab → customer date (loanDate), Completed tab → completed date
-        const day = toDay(appTab === "completed" ? c.application?.completedAt : c.loanDate);
+        const day = toDay(
+            appTab === "reapplied" ? c.application?.reapplication?.lastAt
+                : appTab === "completed" ? c.application?.completedAt
+                    : c.loanDate
+        );
         if (appFrom && (!day || day < appFrom)) return false;
         if (appTo && (!day || day > appTo)) return false;
         return true;
     };
 
     const appList = (
-        appTab === "completed" ? completedApps : appTab === "mine" ? myApps : pendingApps
+        appTab === "reapplied" ? reappliedApps : appTab === "completed" ? completedApps : appTab === "mine" ? myApps : pendingApps
     ).filter(matchesAppFilter);
 
     /* ------------------------ TAB 1 — FORM ------------------------ */
@@ -2396,6 +2418,9 @@ export default function LoanProcess() {
                             <button className={`lp-tab-btn ${appTab === "completed" ? "active" : ""}`} onClick={() => setAppTab("completed")}>
                                 Completed ({completedApps.length})
                             </button>
+                            <button className={`lp-tab-btn ${appTab === "reapplied" ? "active" : ""}`} onClick={() => setAppTab("reapplied")}>
+                                ↻ Reapplied ({reappliedApps.length})
+                            </button>
                         </div>
                         <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center", marginBottom: 14 }}>
                             <input
@@ -2460,6 +2485,11 @@ export default function LoanProcess() {
                                             </div>
                                         </div>
                                         <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+                                            {(c.application?.reapplication?.count || 0) > 0 && (
+                                                <span className="lp-badge" style={{ background: "#ffedd5", color: "#c2410c" }}>
+                                                    ↻ Reapplied{c.application.reapplication.count > 1 ? ` ×${c.application.reapplication.count}` : ""} · {new Date(c.application.reapplication.lastAt).toLocaleDateString("en-IN")}
+                                                </span>
+                                            )}
                                             {c.application?.assignedTo?.name && (
                                                 <span className="lp-badge" style={{ background: "#e0e7ff", color: "#3730a3" }}>
                                                     {c.application.status === "COMPLETED"
@@ -2611,6 +2641,16 @@ export default function LoanProcess() {
                                                 <div style={box}>
                                                     ✔ Application completed by <b>{app.assignedTo?.name}</b> on{" "}
                                                     <b>{new Date(app.completedAt).toLocaleDateString("en-IN")}</b>
+                                                    {(app.reapplication?.history || []).map((h) => (
+                                                        <div key={h._id} style={{ flexBasis: "100%", fontSize: 13, color: "#c2410c" }}>
+                                                            ↻ Reapplied on <b>{new Date(h.at).toLocaleDateString("en-IN")}</b> — {h.reason}{" "}
+                                                            <span style={{ color: "var(--lp-text-muted)" }}>(by {h.byName})</span>
+                                                            {String(h.byId || "") === String(myEmployeeId) && (
+                                                                <button className="lp-btn-sm delete" style={{ marginLeft: 8 }} disabled={busy} onClick={() => undoReapply(c, h)}>Undo</button>
+                                                            )}
+                                                        </div>
+                                                    ))}
+                                                    <button className="lp-btn-sm edit" disabled={busy} onClick={() => openReapply(c)}>↻ Mark as Reapplication</button>
                                                 </div>
                                             );
                                         }
@@ -2647,6 +2687,43 @@ export default function LoanProcess() {
                     </div>
                 )}
             </div>
+        {reappFor && (
+                <div
+                    onClick={() => setReappFor(null)}
+                    style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,.5)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 9999 }}
+                >
+                    <div
+                        onClick={(e) => e.stopPropagation()}
+                        style={{ background: "var(--lp-card-bg, #fff)", color: "var(--lp-text, #111)", padding: 22, borderRadius: 12, width: "min(440px, 92vw)", boxShadow: "0 10px 40px rgba(0,0,0,.3)" }}
+                    >
+                        <h3 style={{ margin: "0 0 4px" }}>↻ Mark as Reapplication</h3>
+                        <div style={{ fontSize: 13, color: "var(--lp-text-muted)", marginBottom: 14 }}>
+                            {reappFor.customerName} · {reappFor.contactNo}
+                        </div>
+                        <label style={{ fontSize: 12, fontWeight: 600 }}>Reapplication date</label>
+                        <input
+                            type="date"
+                            max={todayDate}
+                            value={reappDate}
+                            onChange={(e) => setReappDate(e.target.value)}
+                            style={{ display: "block", width: "100%", padding: "9px 12px", margin: "4px 0 12px", border: "1px solid var(--lp-border)", borderRadius: 8 }}
+                        />
+                        <label style={{ fontSize: 12, fontWeight: 600 }}>Reason (required)</label>
+                        <textarea
+                            rows={3}
+                            maxLength={300}
+                            value={reappReason}
+                            onChange={(e) => setReappReason(e.target.value)}
+                            placeholder="Yen reapply panranga? (e.g. Bank rejected, documents changed…)"
+                            style={{ display: "block", width: "100%", padding: "9px 12px", margin: "4px 0 14px", border: "1px solid var(--lp-border)", borderRadius: 8, resize: "vertical" }}
+                        />
+                        <div style={{ display: "flex", gap: 10, justifyContent: "flex-end" }}>
+                            <button className="lp-btn-sm" onClick={() => setReappFor(null)}>Cancel</button>
+                            <button className="lp-btn-sm edit" disabled={appSavingId === reappFor._id} onClick={submitReapply}>Save</button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </EmployeeLayout>
     );
 }
