@@ -114,19 +114,22 @@ export default function AdminLoanAnalytics() {
           color: var(--lp-text-muted); margin: 4px 0 8px;
         }
         .ala-metrics-grid {
-          display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+                    display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
           gap: 10px; margin-bottom: 20px;
         }
         .ala-metric-card {
           background: var(--lp-surface); border: 1px solid var(--lp-border);
           border-radius: var(--lp-radius-md); box-shadow: var(--lp-shadow-sm);
-          padding: 12px 14px;
+          padding: 12px 14px; min-width: 0; overflow: hidden;
         }
         .ala-metric-label {
           font-size: 10.5px; font-weight: 700; text-transform: uppercase;
           letter-spacing: 0.04em; color: var(--lp-text-muted); margin-bottom: 4px;
         }
-        .ala-metric-value { font-size: 20px; font-weight: 800; color: var(--lp-text); line-height: 1.2; }
+                  .ala-metric-value {
+          font-size: clamp(15px, 1.5vw, 20px); font-weight: 800; color: var(--lp-text); line-height: 1.2;
+          overflow-wrap: anywhere; word-break: break-word;
+        }
         .ala-metric-value.accent { color: var(--lp-accent); }
         .ala-metric-value.primary { color: var(--lp-primary); }
         .ala-metric-value.warn { color: var(--lp-warn); }

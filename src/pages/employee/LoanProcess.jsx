@@ -2687,7 +2687,7 @@ export default function LoanProcess() {
                     </div>
                 )}
             </div>
-        {reappFor && (
+            {reappFor && (
                 <div
                     onClick={() => setReappFor(null)}
                     style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,.5)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 9999 }}
@@ -2706,7 +2706,7 @@ export default function LoanProcess() {
                             max={todayDate}
                             value={reappDate}
                             onChange={(e) => setReappDate(e.target.value)}
-                            style={{ display: "block", width: "100%", padding: "9px 12px", margin: "4px 0 12px", border: "1px solid var(--lp-border)", borderRadius: 8 }}
+                            style={{ display: "block", width: "100%", padding: "9px 12px", margin: "4px 0 12px", border: "1px solid var(--lp-border, #CBD5E1)", borderRadius: 8, background: "transparent", color: "inherit", boxSizing: "border-box" }}
                         />
                         <label style={{ fontSize: 12, fontWeight: 600 }}>Reason (required)</label>
                         <textarea
@@ -2714,8 +2714,8 @@ export default function LoanProcess() {
                             maxLength={300}
                             value={reappReason}
                             onChange={(e) => setReappReason(e.target.value)}
-                            placeholder="Yen reapply panranga? (e.g. Bank rejected, documents changed…)"
-                            style={{ display: "block", width: "100%", padding: "9px 12px", margin: "4px 0 14px", border: "1px solid var(--lp-border)", borderRadius: 8, resize: "vertical" }}
+                            placeholder="Why is this being reapplied? (e.g. Bank rejected, documents changed…)"
+                            style={{ display: "block", width: "100%", padding: "9px 12px", margin: "4px 0 14px", border: "1px solid var(--lp-border, #CBD5E1)", borderRadius: 8, resize: "vertical", background: "transparent", color: "inherit", boxSizing: "border-box" }}
                         />
                         <div style={{ display: "flex", gap: 10, justifyContent: "flex-end" }}>
                             <button className="lp-btn-sm" onClick={() => setReappFor(null)}>Cancel</button>
