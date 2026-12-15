@@ -80,6 +80,11 @@ export default function AdminSidebar() {
         { name: "Admission", path: "/admin/admission", icon: "bi-mortarboard-fill" },
         { name: "Admission Access", path: "/admin/admission/access", icon: "bi-person-check-fill" },
         { name: "Admission Settings", path: "/admin/admission/settings", icon: "bi-gear-fill" },
+        { name: "Sales", path: "/admin/sales", icon: "bi-cart-check-fill" },
+        { name: "Sales Access", path: "/admin/sales/access", icon: "bi-person-check-fill" },
+        { name: "Sales Products", path: "/admin/sales/products", icon: "bi-box-seam-fill" },
+        { name: "Distributor", path: "/admin/distributor", icon: "bi-shop" },
+        { name: "Distributor Access", path: "/admin/distributor/access", icon: "bi-person-check-fill" },
       ],
     },
 
@@ -93,13 +98,13 @@ export default function AdminSidebar() {
     },
 
     {
-     module: "Complaints",
+      module: "Complaints",
       items: [
         { name: "Complaints", path: "/admin/complaints", icon: "bi-shield-exclamation" },
       ],
     },
 
-        {
+    {
       module: "Billing Reports",
       items: [
         { name: "Telecaller Report", path: "/admin/telecaller-report", icon: "bi-headset" },
@@ -121,7 +126,7 @@ export default function AdminSidebar() {
     : allMenu;
 
   // ✅ Logout - role clear பண்ணு
-    const handleLogout = async () => {
+  const handleLogout = async () => {
     await unsubscribeFromPush("admin", "admin_001");
     localStorage.removeItem("admin-theme");
     localStorage.removeItem("admin-role");

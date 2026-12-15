@@ -125,6 +125,38 @@ export default function EmployeeSidebar({ handleLogout, employee, isOpen, setIsO
     ];
   }
 
+    if (employee?.canManageSales) {
+    navItems = [
+      ...navItems.slice(0, -2),
+      { href: "/employee/sales", icon: ClipboardList, label: "Sales" },
+      ...navItems.slice(-2),
+    ];
+  }
+
+   if (employee?.salesReportAccess) {
+    navItems = [
+      ...navItems.slice(0, -2),
+      { href: "/employee/sales-report", icon: ClipboardList, label: "Sales Report" },
+      ...navItems.slice(-2),
+    ];
+  }
+
+  if (employee?.canManageDistributor) {
+    navItems = [
+      ...navItems.slice(0, -2),
+      { href: "/employee/distributor", icon: ClipboardList, label: "Distributor Enrollment" },
+      ...navItems.slice(-2),
+    ];
+  }
+
+  if (employee?.distributorReportAccess) {
+    navItems = [
+      ...navItems.slice(0, -2),
+      { href: "/employee/distributor-report", icon: ClipboardList, label: "Distributor Report" },
+      ...navItems.slice(-2),
+    ];
+  }
+
   if (employee?.admissionReportAccess) {
     navItems = [
       ...navItems.slice(0, -2),
