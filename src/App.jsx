@@ -77,12 +77,16 @@ import MyLifeVision from "./pages/employee/MyLifeVision";
 import TeamSharedGoals from "./pages/employee/Teamsharedgoals";
 import Admission from "./pages/employee/Admission";
 import AdmissionReport from "./pages/employee/AdmissionReport";
+import Sales from "./pages/employee/Sales";
 import MyAwards from "./pages/employee/MyAwards";
 import EmployeeWorkDay from "./pages/employee/EmployeeWorkDay";
 import EmployeeTeamTasks from "./pages/employee/EmployeeTeamTasks";
 import EmployeeComplaints from "./pages/employee/EmployeeComplaints";
 import ComplaintCommittee from "./pages/employee/ComplaintCommittee";
 import ServiceTeamReport from "./pages/employee/ServiceTeamReport";
+import SalesReport from "./pages/employee/SalesReport";
+import Distributor from "./pages/employee/Distributor";
+import DistributorReport from "./pages/employee/DistributorReport";
 
 /* HR */
 import HrDashboard from "./pages/hr/HrDashboard";
@@ -179,7 +183,11 @@ import AdminAdmission from "./components/admin/AdminAdmission";
 import AdminAdmissionAccess from "./components/admin/AdminAdmissionAccess";
 import AdminAdmissionSettings from "./components/admin/AdminAdmissionSettings";
 import AdminComplaints from "./pages/admin/AdminComplaints";
-
+import AdminSales from "./components/admin/AdminSales";
+import AdminSalesProducts from "./components/admin/AdminSalesProducts";
+import AdminSalesAccess from "./components/admin/AdminSalesAccess";
+import AdminDistributor from "./components/admin/AdminDistributor";
+import AdminDistributorAccess from "./components/admin/AdminDistributorAccess";
 /* Channel */
 import ChannelDashboard from "./pages/Channel/ChannelDashboard";
 import DashboardOverview from "./pages/Channel/DashboardOverview";
@@ -322,6 +330,10 @@ function App() {
         <Route path="/employee/loan-followup" element={<EmployeeProtectedRoute>  <LoanFollowup /> </EmployeeProtectedRoute>} />
         <Route path="/employee/admission" element={<EmployeeProtectedRoute> <Admission /> </EmployeeProtectedRoute>} />
         <Route path="/employee/admission-report" element={<EmployeeProtectedRoute> <AdmissionReport /> </EmployeeProtectedRoute>} />
+        <Route path="/employee/sales" element={<EmployeeProtectedRoute> <Sales /> </EmployeeProtectedRoute>} />
+                <Route path="/employee/sales-report" element={<EmployeeProtectedRoute> <SalesReport /> </EmployeeProtectedRoute>} />
+        <Route path="/employee/distributor" element={<EmployeeProtectedRoute> <Distributor /> </EmployeeProtectedRoute>} />
+        <Route path="/employee/distributor-report" element={<EmployeeProtectedRoute> <DistributorReport /> </EmployeeProtectedRoute>} />
         <Route path="/employee/loan-incentive-payouts" element={<EmployeeProtectedRoute>  <LoanIncentivePayouts /> </EmployeeProtectedRoute>} />
 
         {/* HR Routes */}
@@ -448,6 +460,11 @@ function App() {
           <Route path="admission" element={<AdminAdmission />} />
           <Route path="admission/access" element={<AdminAdmissionAccess />} />
           <Route path="admission/settings" element={<AdminAdmissionSettings />} />
+          <Route path="sales" element={<AdminSales />} />
+          <Route path="sales/access" element={<AdminSalesAccess />} />
+                    <Route path="sales/products" element={<AdminSalesProducts />} />
+          <Route path="distributor" element={<AdminDistributor />} />
+          <Route path="distributor/access" element={<AdminDistributorAccess />} />
           <Route path="applicants" element={<ApplicantList />} />
           <Route path="partners" element={<PartnerList />} />
           <Route path="leads" element={<LeadList />} />
