@@ -3,11 +3,40 @@ import EmployeeLayout from "./EmployeeLayout";
 import { API, empHeaders, ADM_CSS, fmtMoney, fmtDate, PAY_MODES } from "../../components/admission/admissionShared";
 
 const SALES_CSS = `
-.sl-item { display:grid; grid-template-columns:minmax(0,1fr) 110px 40px; gap:10px; align-items:end; padding:12px;
-  border:1px solid var(--border); border-radius:12px; margin-bottom:10px; background:#FCFCFE; }
-.sl-item > * { min-width:0; }
-.sl-amt { font-weight:700; padding:9px 0; font-size:14px; }
-.sl-x { height:38px; border:1px solid #F3C6C9; background:var(--danger-soft); color:var(--danger); border-radius:8px; cursor:pointer; font-size:16px; }
+/* every form row is one grid: equal columns, same height controls, no empty gaps */
+.sl-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px 16px; align-items:end; margin-bottom:14px; }
+.sl-grid.fit { grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); }
+.sl-grid:last-child { margin-bottom:0; }
+.sl-grid > * { min-width:0; }
+.sl-full { grid-column:1 / -1; }
+
+.sl-root .adm-card { padding:20px; margin-bottom:16px; border-radius:12px; }
+.sl-root .adm-card h6 { margin:0 0 16px; font-size:15px; }
+.sl-root .adm-field label { margin-bottom:6px; font-size:12.5px; font-weight:600; color:#475467; }
+.sl-root .adm-field input:not([type=radio]), .sl-root .adm-field select { height:40px; padding:0 12px; border-radius:8px; font-size:14px; }
+.sl-root .adm-field textarea { height:40px; min-height:40px; padding:9px 12px; border-radius:8px; font-size:14px; line-height:20px; resize:vertical; }
+.sl-root .adm-btn { height:40px; padding:0 20px; justify-content:center; }
+.sl-root .adm-btn.sm { height:36px; padding:0 14px; }
+
+/* radio buttons: one row, same height as an input */
+.sl-radios { display:flex; flex-wrap:wrap; align-items:center; gap:8px 28px; min-height:40px; }
+.sl-root .sl-radios label { display:inline-flex; align-items:center; gap:8px; margin:0; font-size:14px; font-weight:500; color:var(--text); cursor:pointer; white-space:nowrap; }
+.sl-root .sl-radios input { width:16px; height:16px; min-width:16px; padding:0; margin:0; accent-color:var(--primary); }
+
+/* product rows */
+.sl-prow { display:grid; grid-template-columns:minmax(0,1fr) 110px 40px; gap:10px; align-items:center; padding:8px 0; border-bottom:1px solid var(--border); }
+.sl-prow > * { min-width:0; }
+.sl-prow-h { font-size:12.5px; font-weight:600; color:#475467; padding:0 0 6px; border-bottom:none; }
+.sl-root .sl-prow input, .sl-root .sl-pick input { width:100%; height:40px; padding:0 12px; border:1px solid var(--border); border-radius:8px; font-size:14px; background:#fff; color:var(--text); }
+.sl-root .sl-prow input:focus, .sl-root .sl-pick input:focus { outline:none; border-color:var(--primary); box-shadow:0 0 0 3px var(--primary-soft); }
+.sl-root .sl-prow input:disabled, .sl-root .sl-pick input:disabled { background:#F1F3F8; color:var(--muted); }
+.sl-x { width:40px; height:40px; border:none; background:none; color:var(--muted); font-size:16px; cursor:pointer; border-radius:8px; }
+.sl-x:hover:not(:disabled) { background:var(--danger-soft); color:var(--danger); }
+.sl-x:disabled { opacity:.4; cursor:not-allowed; }
+.sl-note { color:var(--muted); font-size:13.5px; margin:0 0 12px; }
+.sl-btns { display:flex; gap:10px; flex-wrap:wrap; margin-top:14px; }
+
+/* product dropdown */
 .sl-pick { position:relative; }
 .sl-pop { position:absolute; z-index:30; left:0; right:0; top:100%; margin-top:4px; background:#fff; border:1px solid var(--border);
   border-radius:10px; box-shadow:0 8px 24px rgba(16,24,40,.15); max-height:280px; overflow-y:auto; }
@@ -15,13 +44,18 @@ const SALES_CSS = `
 .sl-opt { padding:8px 12px; font-size:13.5px; cursor:pointer; overflow-wrap:anywhere; }
 .sl-opt:hover { background:var(--primary-soft); }
 .sl-none { padding:12px; font-size:13px; color:var(--muted); }
-.sl-sum { margin-left:auto; max-width:360px; }
+
+/* totals */
+.sl-sum { margin-left:auto; max-width:340px; border-top:1px solid var(--border); margin-top:16px; padding-top:10px; }
 .sl-sum .r { display:flex; justify-content:space-between; padding:5px 0; font-size:14px; }
-.sl-sum .r.big { font-size:17px; font-weight:800; border-top:1px solid var(--border); margin-top:4px; padding-top:9px; }
-@media (max-width:760px) {
-  .sl-item { grid-template-columns:minmax(0,1fr) 40px; }
-  .sl-item .pick { grid-column:1 / -1; }
+.sl-sum .r.big { font-size:17px; font-weight:800; }
+
+@media (max-width:900px) { .sl-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media (max-width:560px) {
+  .sl-grid { grid-template-columns:minmax(0,1fr); }
+  .sl-prow { grid-template-columns:minmax(0,1fr) 84px 40px; gap:8px; }
   .sl-sum { max-width:none; }
+  .sl-root .adm-btn { width:100%; } .sl-root .adm-btn.sm { width:auto; }
 }
 `;
 
@@ -162,7 +196,7 @@ function OrderCard({ o, onEdit, onDelete, onChanged }) {
     } catch (e) { alert(e.message || "Failed to remove payment"); }
   };
 
-  const kv = (k, v) => (<div><div className="k">{k}</div><div className="val">{v || "—"}</div></div>);
+  const kv = (k, v, full) => (<div style={full ? { gridColumn: "1 / -1" } : undefined}><div className="k">{k}</div><div className="val">{v || "—"}</div></div>);
 
   return (
     <div className="adm-student">
@@ -196,11 +230,15 @@ function OrderCard({ o, onEdit, onDelete, onChanged }) {
       {open && (
         <div className="adm-body">
           <div className="adm-kv">
-            {kv("Address", o.address)}
+            {kv("Shop name", o.shopName)}
+            {kv("Contact No", o.contactNo)}
             {kv("Alternate contact", o.alternateContactNo)}
+            {kv("White labelling", o.whiteLabel === "WITH" ? "With white labelling" : o.whiteLabel === "WITHOUT" ? "Without white labelling" : "")}
+            {kv("Delivery", o.deliveryMode === "COURIER" ? "Courier" : o.deliveryMode === "DIRECT" ? "Direct buy" : "")}
             {kv("Date", fmtDate(o.orderDate))}
             {kv("Employee", o.staffName)}
-            {o.remarks ? kv("Remarks", o.remarks) : null}
+            {kv("Address", o.address, true)}
+            {o.remarks ? kv("Remarks", o.remarks, true) : null}
           </div>
 
           <div className="adm-table-wrap">
@@ -216,6 +254,12 @@ function OrderCard({ o, onEdit, onDelete, onChanged }) {
                   <tr><td colSpan={2} style={{ textAlign: "right" }}>Courier charge</td><td>{fmtMoney(o.courierCharge)}</td></tr>
                 )}
                 <tr><td colSpan={2} style={{ textAlign: "right", fontWeight: 700 }}>Total</td><td style={{ fontWeight: 700 }}>{fmtMoney(o.grandTotal)}</td></tr>
+                {!draft && (
+                  <>
+                    <tr><td colSpan={2} style={{ textAlign: "right" }}>Paid</td><td style={{ color: "var(--accent)" }}>{fmtMoney(o.paidAmount)}</td></tr>
+                    <tr><td colSpan={2} style={{ textAlign: "right", fontWeight: 700 }}>Balance</td><td style={{ fontWeight: 700, color: o.balance > 0 ? "var(--danger)" : "var(--accent)" }}>{fmtMoney(o.balance)}</td></tr>
+                  </>
+                )}
               </tbody>
             </table>
           </div>
@@ -226,11 +270,11 @@ function OrderCard({ o, onEdit, onDelete, onChanged }) {
                 <div className="adm-card" style={{ marginBottom: 12 }}>
                   <h6>Quotation No is pending</h6>
                   {qErr && <div className="adm-alert error">{qErr}</div>}
-                  <div className="adm-grid two">
+                  <div className="sl-grid fit">
                     <div className="adm-field"><label>Quotation No (from the office)</label>
                       <input value={qno} onChange={(e) => setQno(e.target.value)} />
                     </div>
-                    <div className="adm-field" style={{ alignSelf: "end" }}>
+                    <div>
                       <button className="adm-btn success" disabled={busy} onClick={saveQuotation}>{busy ? "Saving…" : "Save Quotation No"}</button>
                     </div>
                   </div>
@@ -256,8 +300,8 @@ function OrderCard({ o, onEdit, onDelete, onChanged }) {
                 <div className="adm-card" style={{ marginBottom: 12 }}>
                   <h6>Add payment (balance {fmtMoney(o.balance)})</h6>
                   {err && <div className="adm-alert error">{err}</div>}
-                  <div className="adm-grid">
-                    <div className="adm-field"><label>Amount</label>
+                  <div className="sl-grid fit">
+                    <div className="adm-field"><label>Amount (₹)</label>
                       <input type="number" min="0" value={pay.amount} onChange={(e) => setPay({ ...pay, amount: e.target.value })} placeholder={String(o.balance)} />
                     </div>
                     <div className="adm-field"><label>Date</label>
@@ -266,14 +310,12 @@ function OrderCard({ o, onEdit, onDelete, onChanged }) {
                     <div className="adm-field"><label>Mode</label>
                       <select value={pay.mode} onChange={(e) => setPay({ ...pay, mode: e.target.value })}>{PAY_MODES.map((m) => <option key={m}>{m}</option>)}</select>
                     </div>
-                    <div className="adm-field adm-span2"><label>Ref No (optional)</label>
+                    <div className="adm-field"><label>Ref No (optional)</label>
                       <input value={pay.refNo} onChange={(e) => setPay({ ...pay, refNo: e.target.value })} />
                     </div>
-                    <div className="adm-field" style={{ alignSelf: "end" }}>
-                      <div className="adm-actions">
-                        <button className="adm-btn success" disabled={busy} onClick={addPayment}>{busy ? "Saving…" : "Add payment"}</button>
-                        <button className="adm-btn" disabled={busy} onClick={() => setPay({ ...pay, amount: String(o.balance) })}>Full balance</button>
-                      </div>
+                    <div className="adm-actions">
+                      <button className="adm-btn success" disabled={busy} onClick={addPayment}>{busy ? "Saving…" : "Add payment"}</button>
+                      <button className="adm-btn" disabled={busy} onClick={() => setPay({ ...pay, amount: String(o.balance) })}>Full balance</button>
                     </div>
                   </div>
                 </div>
@@ -548,12 +590,12 @@ export default function Sales() {
   /* ── render ── */
   return (
     <EmployeeLayout>
-      <div className="adm-root adm-page container-fluid px-4 py-4">
+      <div className="adm-root sl-root adm-page container-fluid px-4 py-4">
         <style>{ADM_CSS}{SALES_CSS}</style>
 
         <h4 style={{ fontWeight: 700, marginBottom: 4 }}>Sales</h4>
         <p style={{ color: "var(--muted)", fontSize: 14, marginBottom: 20 }}>
-          Fill the customer order and submit it. Add the office Quotation No and the payments (advance, installments or full) whenever they are ready
+          Create customer orders and track the quotation and payments.
         </p>
 
         {access.loaded && !access.canManage && <div className="adm-alert error">You don't have access to the Sales module.</div>}
@@ -583,60 +625,55 @@ export default function Sales() {
             {tab === "form" && (
               <div>
                 {error && <div className="adm-alert error">{error}</div>}
-                {locked && <div className="adm-alert warn">Payments are recorded on this order, so products, delivery and courier charge are locked. You can still edit the customer details, white labelling and quotation no.</div>}
+                {locked && <div className="adm-alert warn">Payments are recorded on this order, so products, total amount, delivery and courier charge are locked. You can still edit the customer details, white labelling and quotation no.</div>}
 
                 <div className="adm-card">
                   <h6>Customer details</h6>
-                  <div className="adm-grid">
+                  <div className="sl-grid">
                     {field("Customer name", <input value={form.customerName} onChange={(e) => set("customerName", e.target.value)} />, { req: true })}
                     {field("Shop name", <input value={form.shopName} onChange={(e) => set("shopName", e.target.value)} />, { req: true })}
                     {field("Contact No", <input inputMode="numeric" value={form.contactNo} onChange={(e) => set("contactNo", digits(e.target.value, 10))} />, { req: true })}
                     {field("Alternate contact", <input inputMode="numeric" value={form.alternateContactNo} onChange={(e) => set("alternateContactNo", digits(e.target.value, 10))} />)}
-                    {field("Full address", <textarea rows={2} value={form.address} onChange={(e) => set("address", e.target.value)} />, { req: true, span: "adm-span2" })}
+                    {field("Full address", <textarea rows={1} value={form.address} onChange={(e) => set("address", e.target.value)} />, { req: true, span: "sl-full" })}
                     {field("White labelling", (
-                      <div className="adm-radio-row">
-                        <label><input type="radio" checked={form.whiteLabel === "WITH"} onChange={() => set("whiteLabel", "WITH")} /> With White Labelling</label>
-                        <label><input type="radio" checked={form.whiteLabel === "WITHOUT"} onChange={() => set("whiteLabel", "WITHOUT")} /> Without White Labelling</label>
+                      <div className="sl-radios">
+                        <label><input type="radio" checked={form.whiteLabel === "WITH"} onChange={() => set("whiteLabel", "WITH")} /> With white labelling</label>
+                        <label><input type="radio" checked={form.whiteLabel === "WITHOUT"} onChange={() => set("whiteLabel", "WITHOUT")} /> Without white labelling</label>
                       </div>
-                    ), { req: true })}
+                    ), { req: true, span: "sl-full" })}
                   </div>
                 </div>
 
                 <div className="adm-card">
                   <h6>Products</h6>
-                  {items.length === 0 && <div className="adm-empty" style={{ padding: "16px 0" }}>No products yet. Click “+ Add product”.</div>}
+                  {items.length === 0 && <p className="sl-note">No products added yet.</p>}
+                  {items.length > 0 && <div className="sl-prow sl-prow-h"><span>Product</span><span>Qty</span><span /></div>}
                   {items.map((i) => (
-                    <div className="sl-item" key={i.key}>
-                      <div className="adm-field pick"><label>Product</label>
-                        <ProductPicker products={products} item={i} excludeIds={usedIds} disabled={locked}
-                          onPick={(p) => setItem(i.key, { productId: p._id, brand: p.brand, name: p.name })} />
-                      </div>
-                      <div className="adm-field"><label>Qty</label>
-                        <input type="number" min="1" disabled={locked} value={i.qty} onChange={(e) => setItem(i.key, { qty: e.target.value })} />
-                      </div>
+                    <div className="sl-prow" key={i.key}>
+                      <ProductPicker products={products} item={i} excludeIds={usedIds} disabled={locked}
+                        onPick={(p) => setItem(i.key, { productId: p._id, brand: p.brand, name: p.name })} />
+                      <input type="number" min="1" disabled={locked} value={i.qty} onChange={(e) => setItem(i.key, { qty: e.target.value })} />
                       <button type="button" className="sl-x" disabled={locked} title="Remove" onClick={() => setItems((arr) => arr.filter((x) => x.key !== i.key))}>✕</button>
                     </div>
                   ))}
                   {!locked && (
-                    <div className="adm-actions">
+                    <div className="sl-btns">
                       <button type="button" className="adm-btn primary sm" onClick={() => addRow()}>+ Add product</button>
                       <button type="button" className="adm-btn sm" onClick={() => setPm({ open: true, brand: "", name: "", saving: false, error: "" })}>+ New product (not in list)</button>
                     </div>
                   )}
-                  <div className="adm-grid" style={{ marginTop: 16 }}>
-                    {field("Total amount of the products (₹)", (
-                      <input type="number" min="0" disabled={locked} value={form.itemsTotal} onChange={(e) => set("itemsTotal", e.target.value)} />
-                    ), { req: true, hint: "Full amount for all the products above (GST included). Courier charge is added below." })}
-                  </div>
                 </div>
 
                 <div className="adm-card">
-                  <h6>Delivery</h6>
-                  <div className="adm-grid">
+                  <h6>Amount and delivery</h6>
+                  <div className="sl-grid fit">
+                    {field("Total amount of the products (₹)", (
+                      <input type="number" min="0" disabled={locked} value={form.itemsTotal} onChange={(e) => set("itemsTotal", e.target.value)} />
+                    ), { req: true })}
                     {field("Delivery type", (
-                      <div className="adm-radio-row">
+                      <div className="sl-radios">
                         <label><input type="radio" disabled={locked} checked={form.deliveryMode === "COURIER"} onChange={() => set("deliveryMode", "COURIER")} /> Courier</label>
-                        <label><input type="radio" disabled={locked} checked={form.deliveryMode === "DIRECT"} onChange={() => set("deliveryMode", "DIRECT")} /> Direct Buy</label>
+                        <label><input type="radio" disabled={locked} checked={form.deliveryMode === "DIRECT"} onChange={() => set("deliveryMode", "DIRECT")} /> Direct buy</label>
                       </div>
                     ), { req: true })}
                     {form.deliveryMode === "COURIER" &&
@@ -646,33 +683,31 @@ export default function Sales() {
 
                 <div className="adm-card">
                   <h6>Quotation and payment</h6>
-                  <div className="adm-grid">
-                    {field("Quotation No", <input value={form.quotationNo} onChange={(e) => set("quotationNo", e.target.value)} />, { hint: "Type the number from the office quotation. Leave blank if it is not made yet, you can add it later." })}
+                  <div className="sl-grid fit">
+                    {field("Quotation No (leave blank if pending)", <input value={form.quotationNo} onChange={(e) => set("quotationNo", e.target.value)} />)}
                     {field("Remarks", <input value={form.remarks} onChange={(e) => set("remarks", e.target.value)} />)}
                   </div>
 
                   {!editingDone && (
-                    <>
-                      <div className="adm-grid" style={{ marginTop: 14 }}>
-                        {field("Payment received now", (
-                          <div className="adm-radio-row">
-                            <label><input type="radio" checked={pay.type === "None"} onChange={() => setPay({ ...pay, type: "None" })} /> Not yet</label>
-                            <label><input type="radio" checked={pay.type === "Advance"} onChange={() => setPay({ ...pay, type: "Advance" })} /> Advance</label>
-                            <label><input type="radio" checked={pay.type === "Full"} onChange={() => setPay({ ...pay, type: "Full" })} /> Full amount</label>
-                          </div>
-                        ), { hint: "Choose “Not yet” to submit now and record the payments later." })}
-                        {pay.type !== "None" && field("Amount (₹)", (
-                          <input type="number" min="0" readOnly={pay.type === "Full"} value={pay.type === "Full" ? grand || "" : pay.amount}
-                            onChange={(e) => setPay({ ...pay, amount: e.target.value })} />
-                        ), { req: true, hint: pay.type === "Full" ? "Full amount = total" : "Must be less than the total" })}
-                        {pay.type !== "None" && field("Date", <input type="date" value={pay.paidDate} onChange={(e) => setPay({ ...pay, paidDate: e.target.value })} />)}
-                        {pay.type !== "None" && field("Mode", <select value={pay.mode} onChange={(e) => setPay({ ...pay, mode: e.target.value })}>{PAY_MODES.map((m) => <option key={m}>{m}</option>)}</select>)}
-                        {pay.type !== "None" && field("Ref No (optional)", <input value={pay.refNo} onChange={(e) => setPay({ ...pay, refNo: e.target.value })} />)}
-                      </div>
-                    </>
+                    <div className="sl-grid fit">
+                      {field("Payment received now", (
+                        <div className="sl-radios">
+                          <label><input type="radio" checked={pay.type === "None"} onChange={() => setPay({ ...pay, type: "None" })} /> Not yet</label>
+                          <label><input type="radio" checked={pay.type === "Advance"} onChange={() => setPay({ ...pay, type: "Advance" })} /> Advance</label>
+                          <label><input type="radio" checked={pay.type === "Full"} onChange={() => setPay({ ...pay, type: "Full" })} /> Full amount</label>
+                        </div>
+                      ))}
+                      {pay.type !== "None" && field("Amount (₹)", (
+                        <input type="number" min="0" readOnly={pay.type === "Full"} value={pay.type === "Full" ? grand || "" : pay.amount}
+                          onChange={(e) => setPay({ ...pay, amount: e.target.value })} />
+                      ), { req: true })}
+                      {pay.type !== "None" && field("Date", <input type="date" value={pay.paidDate} onChange={(e) => setPay({ ...pay, paidDate: e.target.value })} />)}
+                      {pay.type !== "None" && field("Mode", <select value={pay.mode} onChange={(e) => setPay({ ...pay, mode: e.target.value })}>{PAY_MODES.map((m) => <option key={m}>{m}</option>)}</select>)}
+                      {pay.type !== "None" && field("Ref No (optional)", <input value={pay.refNo} onChange={(e) => setPay({ ...pay, refNo: e.target.value })} />)}
+                    </div>
                   )}
 
-                  <div className="sl-sum" style={{ marginTop: 16 }}>
+                  <div className="sl-sum">
                     <div className="r"><span>Products total</span><span>{fmtMoney(itemsTotal)}</span></div>
                     {form.deliveryMode === "COURIER" && <div className="r"><span>Courier charge</span><span>{fmtMoney(courier)}</span></div>}
                     <div className="r big"><span>Total amount</span><span>{fmtMoney(grand)}</span></div>

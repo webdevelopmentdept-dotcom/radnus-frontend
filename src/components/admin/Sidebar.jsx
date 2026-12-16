@@ -71,20 +71,45 @@ export default function AdminSidebar() {
       ],
     },
 
-    {
-      module: "BDE",
+        {
+      module: "Loan",
       items: [
         { name: "Loan Analytics", path: "/admin/loan-analytics", icon: "bi-graph-up-arrow" },
         { name: "Loan Process", path: "/admin/loan-process", icon: "bi-cash-coin" },
         { name: "Loan Process Access", path: "/admin/loan-process/access", icon: "bi-person-check-fill" },
+      ],
+    },
+
+    {
+      module: "Admission",
+      items: [
         { name: "Admission", path: "/admin/admission", icon: "bi-mortarboard-fill" },
         { name: "Admission Access", path: "/admin/admission/access", icon: "bi-person-check-fill" },
         { name: "Admission Settings", path: "/admin/admission/settings", icon: "bi-gear-fill" },
+      ],
+    },
+
+    {
+      module: "Sales",
+      items: [
         { name: "Sales", path: "/admin/sales", icon: "bi-cart-check-fill" },
         { name: "Sales Access", path: "/admin/sales/access", icon: "bi-person-check-fill" },
         { name: "Sales Products", path: "/admin/sales/products", icon: "bi-box-seam-fill" },
+      ],
+    },
+
+    {
+      module: "Distributor",
+      items: [
         { name: "Distributor", path: "/admin/distributor", icon: "bi-shop" },
         { name: "Distributor Access", path: "/admin/distributor/access", icon: "bi-person-check-fill" },
+      ],
+    },
+
+    {
+      module: "Billing Reports",
+      items: [
+        { name: "Service Team Report", path: "/admin/telecaller-report", icon: "bi-headset" },
       ],
     },
 
@@ -104,12 +129,6 @@ export default function AdminSidebar() {
       ],
     },
 
-    {
-      module: "Billing Reports",
-      items: [
-        { name: "Telecaller Report", path: "/admin/telecaller-report", icon: "bi-headset" },
-      ],
-    },
 
     {
       module: "Settings",

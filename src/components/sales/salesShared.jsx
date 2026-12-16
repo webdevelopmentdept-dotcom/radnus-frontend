@@ -5,7 +5,7 @@ import { fmtMoney, fmtDate } from "../admission/admissionShared";
 export function SalesOrderView({ o, showStaff }) {
   const [open, setOpen] = useState(false);
   const draft = o.status === "DRAFT";
-  const kv = (k, v) => (<div><div className="k">{k}</div><div className="val">{v || "—"}</div></div>);
+  const kv = (k, v, full) => (<div style={full ? { gridColumn: "1 / -1" } : undefined}><div className="k">{k}</div><div className="val">{v || "—"}</div></div>);
 
   return (
     <div className="adm-student">
@@ -41,11 +41,15 @@ export function SalesOrderView({ o, showStaff }) {
       {open && (
         <div className="adm-body">
           <div className="adm-kv">
-            {kv("Address", o.address)}
+            {kv("Shop name", o.shopName)}
+            {kv("Contact No", o.contactNo)}
             {kv("Alternate contact", o.alternateContactNo)}
-            {kv("White labelling", o.whiteLabel === "WITH" ? "With" : o.whiteLabel === "WITHOUT" ? "Without" : "")}
+            {kv("White labelling", o.whiteLabel === "WITH" ? "With white labelling" : o.whiteLabel === "WITHOUT" ? "Without white labelling" : "")}
+            {kv("Delivery", o.deliveryMode === "COURIER" ? "Courier" : o.deliveryMode === "DIRECT" ? "Direct buy" : "")}
+            {kv("Date", fmtDate(o.orderDate))}
             {kv("Employee", o.staffName)}
-            {o.remarks ? kv("Remarks", o.remarks) : null}
+            {kv("Address", o.address, true)}
+            {o.remarks ? kv("Remarks", o.remarks, true) : null}
           </div>
 
           <div className="adm-table-wrap">
@@ -61,6 +65,12 @@ export function SalesOrderView({ o, showStaff }) {
                   <tr><td colSpan={2} style={{ textAlign: "right" }}>Courier charge</td><td>{fmtMoney(o.courierCharge)}</td></tr>
                 )}
                 <tr><td colSpan={2} style={{ textAlign: "right", fontWeight: 700 }}>Total</td><td style={{ fontWeight: 700 }}>{fmtMoney(o.grandTotal)}</td></tr>
+                {!draft && (
+                  <>
+                    <tr><td colSpan={2} style={{ textAlign: "right" }}>Paid</td><td style={{ color: "var(--accent)" }}>{fmtMoney(o.paidAmount)}</td></tr>
+                    <tr><td colSpan={2} style={{ textAlign: "right", fontWeight: 700 }}>Balance</td><td style={{ fontWeight: 700, color: o.balance > 0 ? "var(--danger)" : "var(--accent)" }}>{fmtMoney(o.balance)}</td></tr>
+                  </>
+                )}
               </tbody>
             </table>
           </div>
