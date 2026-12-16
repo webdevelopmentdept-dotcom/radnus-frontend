@@ -1639,7 +1639,7 @@ export default function HrActiveEmployees() {
                           <div>
                             <p style={{ margin: 0, fontWeight: 600, color: "#1a1a2e", fontSize: 13 }}>{emp.name}</p>
                             <ActionedBy id={emp._id} match="_ACTIVATE" />
-                            <ActionedBy id={emp._id} match="UPDATE" style={{ marginTop: 0 }} />
+                            {/* <ActionedBy id={emp._id} match="UPDATE" style={{ marginTop: 0 }} /> */}
                           </div>
                           {emp.staffType === "machine_staff" && (
                             <span style={{ background: "#fef3c7", color: "#b45309", border: "1px solid #fde68a", borderRadius: 99, padding: "2px 8px", fontSize: 10, fontWeight: 700 }}>

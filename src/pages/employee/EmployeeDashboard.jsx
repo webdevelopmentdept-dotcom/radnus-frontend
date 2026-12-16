@@ -603,7 +603,7 @@ export default function EmployeeDashboard() {
     const id = localStorage.getItem("employeeId");
     if (!id) { window.location.href = "/login"; return; }
     fetchAll(id);
-    const t = setInterval(() => fetchAll(id), 30000);
+    const t = setInterval(() => fetchAll(id), 300000);
 
     const fetchUnread = async () => {
       try {
@@ -624,113 +624,124 @@ export default function EmployeeDashboard() {
   const fetchAll = async (id) => {
     try {
       const res = await axios.get(`${API_BASE}/api/employee/me/${id}`);
-      try {
-        const hrRes = await axios.get(`${API_BASE}/api/hr/employees`);
-        const matched = hrRes.data.find(e => e._id === id);
-        const mergedData = { ...res.data, employeeId: matched?.employeeId || res.data.employeeId };
-        setEmployee(mergedData); setEditData(mergedData);
-      } catch {
-        setEmployee(res.data); setEditData(res.data);
-      }
+      setEmployee(res.data); setEditData(res.data);
+      setLoading(false); // show dashboard as soon as profile is ready; rest loads in background
 
-      try {
-        const deptRes = await axios.get(`${API_BASE}/api/departments`);
-        const activeDepts = (deptRes.data.data || deptRes.data || [])
-          .filter(d => !d.status || d.status === "active");
-        setDepartments(activeDepts);
-        if (res.data?.department) {
-          const found = activeDepts.find(d => d.name === res.data.department);
-          if (found) setDeptDesigs((found.designations || []).filter(dg => dg.status === "active"));
-        }
-      } catch (_) { }
+      const tasks = [];
+      tasks.push((async () => {
+        try {
+          const deptRes = await axios.get(`${API_BASE}/api/departments`);
+          const activeDepts = (deptRes.data.data || deptRes.data || [])
+            .filter(d => !d.status || d.status === "active");
+          setDepartments(activeDepts);
+          if (res.data?.department) {
+            const found = activeDepts.find(d => d.name === res.data.department);
+            if (found) setDeptDesigs((found.designations || []).filter(dg => dg.status === "active"));
+          }
+        } catch (_) { }
+      })());
 
-      try {
-        const dbRes = await axios.get(`${API_BASE}/api/dept-grade-salary`);
-        setDeptBands(dbRes.data.data || []);
-      } catch (_) { }
+      tasks.push((async () => {
+        try {
+          const dbRes = await axios.get(`${API_BASE}/api/dept-grade-salary`);
+          setDeptBands(dbRes.data.data || []);
+        } catch (_) { }
+      })());
 
-      try {
-        const kr = await axios.get(`${API_BASE}/api/kpi-assignments/${id}`);
-        if (kr.data.success && kr.data.data) {
-          const assign = kr.data.data;
-          setKpiPeriod(assign.period || "");
-          let scoreSet = false;
-          try {
-            const prRes = await axios.get(`${API_BASE}/api/performance-reviews/${id}`);
-            if (prRes.data.success && prRes.data.data?.length > 0) {
-              const sorted = prRes.data.data
-                .filter(r => r.status === "finalized" && r.final_score != null)
-                .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-              if (sorted.length > 0) {
-                setKpiScore(sorted[0].final_score);
-                setKpiPeriod(sorted[0].period || assign.period || "");  // ← review-ன் actual period
-                scoreSet = true;
-              }
-            }
-          } catch (_) { }
-          if (!scoreSet) {
+      tasks.push((async () => {
+        try {
+          const kr = await axios.get(`${API_BASE}/api/kpi-assignments/${id}`);
+          if (kr.data.success && kr.data.data) {
+            const assign = kr.data.data;
+            setKpiPeriod(assign.period || "");
+            let scoreSet = false;
             try {
-              const saRes = await axios.get(`${API_BASE}/api/self-assessment/by-assignment/${assign._id}`);
-              if (saRes.data.success && saRes.data.data) {
-                const items = assign.template_id?.kpi_items || [];
-                const map = {};
-                saRes.data.data.items.forEach(i => { map[i.kpi_item_id] = i.self_value; });
-                const totalWeight = items.reduce((s, i) => s + (i.weight || 0), 0);
-                let total = 0;
-                items.forEach(item => {
-                  const val = map[item._id] || 0;
-                  const pct = Math.min((val / item.target) * 100, 100);
-                  const w = totalWeight === 0 ? (100 / items.length) : (item.weight || 0);
-                  const divisor = totalWeight === 0 ? 100 : totalWeight;
-                  total += pct * (w / divisor);
-                });
-                setKpiScore(Math.round(total));
+              const prRes = await axios.get(`${API_BASE}/api/performance-reviews/${id}`);
+              if (prRes.data.success && prRes.data.data?.length > 0) {
+                const sorted = prRes.data.data
+                  .filter(r => r.status === "finalized" && r.final_score != null)
+                  .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+                if (sorted.length > 0) {
+                  setKpiScore(sorted[0].final_score);
+                  setKpiPeriod(sorted[0].period || assign.period || "");  // ← review-ன் actual period
+                  scoreSet = true;
+                }
               }
             } catch (_) { }
+            if (!scoreSet) {
+              try {
+                const saRes = await axios.get(`${API_BASE}/api/self-assessment/by-assignment/${assign._id}`);
+                if (saRes.data.success && saRes.data.data) {
+                  const items = assign.template_id?.kpi_items || [];
+                  const map = {};
+                  saRes.data.data.items.forEach(i => { map[i.kpi_item_id] = i.self_value; });
+                  const totalWeight = items.reduce((s, i) => s + (i.weight || 0), 0);
+                  let total = 0;
+                  items.forEach(item => {
+                    const val = map[item._id] || 0;
+                    const pct = Math.min((val / item.target) * 100, 100);
+                    const w = totalWeight === 0 ? (100 / items.length) : (item.weight || 0);
+                    const divisor = totalWeight === 0 ? 100 : totalWeight;
+                    total += pct * (w / divisor);
+                  });
+                  setKpiScore(Math.round(total));
+                }
+              } catch (_) { }
+            }
           }
-        }
-      } catch (_) { }
+        } catch (_) { }
+      })());
 
-      try {
-        const an = await axios.get(`${API_BASE}/api/announcements`);
-        if (an.data.success) setAnnouncements(an.data.data?.slice(0, 3) || []);
-      } catch (_) { }
+      tasks.push((async () => {
+        try {
+          const an = await axios.get(`${API_BASE}/api/announcements`);
+          if (an.data.success) setAnnouncements(an.data.data?.slice(0, 3) || []);
+        } catch (_) { }
+      })());
 
-      try {
-        const gradeRes = await axios.get(`${API_BASE}/api/assign-grade/employee/${id}`);
-        if (gradeRes.data.success && gradeRes.data.data) setEmployeeGrade(gradeRes.data.data);
-      } catch (_) { }
+      tasks.push((async () => {
+        try {
+          const gradeRes = await axios.get(`${API_BASE}/api/assign-grade/employee/${id}`);
+          if (gradeRes.data.success && gradeRes.data.data) setEmployeeGrade(gradeRes.data.data);
+        } catch (_) { }
+      })());
 
-      try {
-        const ibRes = await axios.get(`${API_BASE}/api/impact-bonus/announcements`);
-        if (ibRes.data.success) setImpactAnnouncements(ibRes.data.data);
-      } catch (_) { }
+      tasks.push((async () => {
+        try {
+          const ibRes = await axios.get(`${API_BASE}/api/impact-bonus/announcements`);
+          if (ibRes.data.success) setImpactAnnouncements(ibRes.data.data);
+        } catch (_) { }
+      })());
 
-      try {
-        const ijRes = await axios.get(`${API_BASE}/api/jobs/internal`);
-        if (ijRes.data.success) {
-          const jobs = ijRes.data.jobs || [];
-          setInternalJobs(jobs);
-          setToastQueue(prev => prev.length === 0 ? jobs : prev);
-        }
-      } catch (_) { }
+      tasks.push((async () => {
+        try {
+          const ijRes = await axios.get(`${API_BASE}/api/jobs/internal`);
+          if (ijRes.data.success) {
+            const jobs = ijRes.data.jobs || [];
+            setInternalJobs(jobs);
+            setToastQueue(prev => prev.length === 0 ? jobs : prev);
+          }
+        } catch (_) { }
+      })());
 
-      // ✅ NEW — Top Performers fetch
-      // ✅ Top Performers fetch
-      try {
-        const revRes = await axios.get(`${API_BASE}/api/self-assessment/performance-reviews/all`);
-        if (revRes.data.success) {
-          const all = revRes.data.data || [];
-          const latestPeriod = all.length
-            ? [...all].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))[0].period
-            : null;
-          const periodReviews = latestPeriod ? all.filter(r => r.period === latestPeriod) : all;
-          const ranked = [...periodReviews]
-            .filter(r => r.final_score != null)
-            .sort((a, b) => (b.final_score || 0) - (a.final_score || 0));
-          setPerformersRanked(ranked);   // ✅ full list, no slice here
-        }
-      } catch (_) { }
+      tasks.push((async () => {
+        try {
+          const revRes = await axios.get(`${API_BASE}/api/self-assessment/performance-reviews/all`);
+          if (revRes.data.success) {
+            const all = revRes.data.data || [];
+            const latestPeriod = all.length
+              ? [...all].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))[0].period
+              : null;
+            const periodReviews = latestPeriod ? all.filter(r => r.period === latestPeriod) : all;
+            const ranked = [...periodReviews]
+              .filter(r => r.final_score != null)
+              .sort((a, b) => (b.final_score || 0) - (a.final_score || 0));
+            setPerformersRanked(ranked);   // ✅ full list, no slice here
+          }
+        } catch (_) { }
+      })());
+
+      await Promise.all(tasks);
 
     } catch (err) { console.log(err); }
     finally { setLoading(false); }

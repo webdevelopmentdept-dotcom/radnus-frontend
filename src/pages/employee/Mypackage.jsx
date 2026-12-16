@@ -20,7 +20,7 @@ export default function MyPackage() {
       try {
         const empRes = await axios.get(`${API_BASE}/api/employee/me/${id}`);
         setEmployee(empRes.data);
-        const pkgRes = await axios.get(`${API_BASE}/api/hr/activation/${id}`);
+        const pkgRes = await axios.get(`${API_BASE}/api/hr/activation/my/${id}`);
         if (pkgRes.data.success && pkgRes.data.data) setData(pkgRes.data.data);
       } catch (err) { console.log(err); }
       finally { setLoading(false); }
