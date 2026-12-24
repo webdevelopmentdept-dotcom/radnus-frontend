@@ -6,21 +6,16 @@ import {
   BarChart2, Star, FileText
 } from "lucide-react";
 import EmployeeLayout from "./EmployeeLayout";
+import useKpiClassification, { ratingInfoFor, getKpiLevels } from "../../hooks/useKpiClassification";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL;
 
-const getRatingLabel = (score) => {
-  if (score >= 90) return { label: "Outstanding",          color: "#16a34a", bg: "#f0fdf4" };
-  if (score >= 75) return { label: "Exceeds Expectations", color: "#2563eb", bg: "#eff6ff" };
-  if (score >= 60) return { label: "Meets Expectations",   color: "#d97706", bg: "#fffbeb" };
-  if (score >= 45) return { label: "Needs Improvement",    color: "#ea580c", bg: "#fff7ed" };
-  return              { label: "Unsatisfactory",           color: "#dc2626", bg: "#fef2f2" };
-};
+const getRatingLabel = (score) => ratingInfoFor(score);
 
 const getProgressColor = (pct) => {
   if (pct >= 100) return "#16a34a";
-  if (pct >= 75)  return "#2563eb";
-  if (pct >= 50)  return "#d97706";
+  if (pct >= 75) return "#2563eb";
+  if (pct >= 50) return "#d97706";
   return "#dc2626";
 };
 
@@ -33,14 +28,14 @@ function ScoreRing({ score, size = 120 }) {
   return (
     <div style={{ position: "relative", width: size, height: size }}>
       <svg width={size} height={size} style={{ transform: "rotate(-90deg)" }}>
-        <circle cx={size/2} cy={size/2} r={r} fill="none" stroke="#e5e7eb" strokeWidth={strokeW}/>
-        <circle cx={size/2} cy={size/2} r={r} fill="none" stroke={color} strokeWidth={strokeW}
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#e5e7eb" strokeWidth={strokeW} />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={color} strokeWidth={strokeW}
           strokeDasharray={circ} strokeDashoffset={offset} strokeLinecap="round"
-          style={{ transition: "stroke-dashoffset 1.2s ease" }}/>
+          style={{ transition: "stroke-dashoffset 1.2s ease" }} />
       </svg>
       <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
-        <span style={{ fontSize: size*0.24, fontWeight: 900, color, lineHeight: 1 }}>{score}%</span>
-        <span style={{ fontSize: Math.max(size*0.085, 11), color: "#6b7280", marginTop: 4, textAlign: "center", padding: "0 10px", fontWeight: 600 }}>{label}</span>
+        <span style={{ fontSize: size * 0.24, fontWeight: 900, color, lineHeight: 1 }}>{score}%</span>
+        <span style={{ fontSize: Math.max(size * 0.085, 11), color: "#6b7280", marginTop: 4, textAlign: "center", padding: "0 10px", fontWeight: 600 }}>{label}</span>
       </div>
     </div>
   );
@@ -65,7 +60,7 @@ function KpiBar({ item, actual }) {
         <p style={{ margin: "0 0 6px", fontSize: 12, color: "#9ca3af" }}>ℹ️ {item.notes}</p>
       )}
       <div style={{ background: "#f3f4f6", borderRadius: 99, height: 10, overflow: "hidden" }}>
-        <div style={{ width: `${Math.min(pct, 100)}%`, height: "100%", background: color, borderRadius: 99, transition: "width 1s ease" }}/>
+        <div style={{ width: `${Math.min(pct, 100)}%`, height: "100%", background: color, borderRadius: 99, transition: "width 1s ease" }} />
       </div>
       <div style={{ display: "flex", justifyContent: "space-between", marginTop: 4 }}>
         <span style={{ fontSize: 11, color: "#9ca3af", textTransform: "capitalize" }}>{item.frequency}</span>
@@ -83,7 +78,7 @@ function ReviewCard({ review }) {
       <div onClick={() => setOpen(o => !o)} className="perf-review-head" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "14px 18px", cursor: "pointer", background: open ? "#f8fafc" : "#fff" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0 }}>
           <div style={{ width: 40, height: 40, borderRadius: 10, background: bg, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-            <Star size={18} color={color}/>
+            <Star size={18} color={color} />
           </div>
           <div style={{ minWidth: 0 }}>
             <p style={{ margin: 0, fontWeight: 700, fontSize: 14, color: "#1f2937" }}>{review.period}</p>
@@ -95,7 +90,7 @@ function ReviewCard({ review }) {
             <p style={{ margin: 0, fontSize: 20, fontWeight: 800, color }}>{review.final_score}%</p>
             <p style={{ margin: 0, fontSize: 11, color, fontWeight: 600 }}>{label}</p>
           </div>
-          {open ? <ChevronUp size={18} color="#9ca3af"/> : <ChevronDown size={18} color="#9ca3af"/>}
+          {open ? <ChevronUp size={18} color="#9ca3af" /> : <ChevronDown size={18} color="#9ca3af" />}
         </div>
       </div>
       {open && (
@@ -130,12 +125,13 @@ function ReviewCard({ review }) {
 }
 
 export default function MyPerformance() {
+  useKpiClassification();
   const [assignment, setAssignment] = useState(null);
-  const [actuals, setActuals]       = useState({});
-  const [reviews, setReviews]       = useState([]);
-  const [loading, setLoading]       = useState(true);
-  const [activeTab, setActiveTab]   = useState("current");
-  const [employee, setEmployee]     = useState(null);
+  const [actuals, setActuals] = useState({});
+  const [reviews, setReviews] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState("current");
+  const [employee, setEmployee] = useState(null);
 
   const employeeId = localStorage.getItem("employeeId");
 
@@ -197,50 +193,50 @@ export default function MyPerformance() {
   };
 
   const calcCurrentScore = (reviewOverride) => {
-  const hrReview = reviewOverride || getReviewForCurrentAssignment();
-  if (hrReview?.final_score != null) return hrReview.final_score;
+    const hrReview = reviewOverride || getReviewForCurrentAssignment();
+    if (hrReview?.final_score != null) return hrReview.final_score;
 
-  const items = assignment?.month_version_id?.kpi_items || assignment?.template_id?.kpi_items || [];
-  if (!items.length) return 0;
-  const totalWeight = items.reduce((s, i) => s + (i.weight || 0), 0);
-  const equalWeight = 100 / items.length;
-  let total = 0;
-  items.forEach(item => {
-    const actual = actuals[item._id] || 0;
-    const pct = Math.min((actual / item.target) * 100, 100);
-    const w = totalWeight === 0 ? equalWeight : (item.weight || 0);
-    const divisor = totalWeight === 0 ? 100 : totalWeight;
-    total += pct * (w / divisor);
-  });
-  return Math.round(total);
-};
+    const items = assignment?.month_version_id?.kpi_items || assignment?.template_id?.kpi_items || [];
+    if (!items.length) return 0;
+    const totalWeight = items.reduce((s, i) => s + (i.weight || 0), 0);
+    const equalWeight = 100 / items.length;
+    let total = 0;
+    items.forEach(item => {
+      const actual = actuals[item._id] || 0;
+      const pct = Math.min((actual / item.target) * 100, 100);
+      const w = totalWeight === 0 ? equalWeight : (item.weight || 0);
+      const divisor = totalWeight === 0 ? 100 : totalWeight;
+      total += pct * (w / divisor);
+    });
+    return Math.round(total);
+  };
 
   const getLatestCompletedReview = () => {
-  if (!reviews.length) return null;
-  return [...reviews].sort(
-    (a, b) => new Date(b.createdAt || b.reviewed_at) - new Date(a.createdAt || a.reviewed_at)
-  )[0];
-};
+    if (!reviews.length) return null;
+    return [...reviews].sort(
+      (a, b) => new Date(b.createdAt || b.reviewed_at) - new Date(a.createdAt || a.reviewed_at)
+    )[0];
+  };
 
-const exactReview = getReviewForCurrentAssignment();
-const fallbackReview = exactReview ? null : getLatestCompletedReview();
-const currentReview = exactReview || fallbackReview;
-const isHRReviewed  = currentReview != null;
-const isShowingLastMonth = !exactReview && !!fallbackReview;
-const currentScore  = calcCurrentScore(currentReview);
+  const exactReview = getReviewForCurrentAssignment();
+  const fallbackReview = exactReview ? null : getLatestCompletedReview();
+  const currentReview = exactReview || fallbackReview;
+  const isHRReviewed = currentReview != null;
+  const isShowingLastMonth = !exactReview && !!fallbackReview;
+  const currentScore = calcCurrentScore(currentReview);
   const kpiItems = assignment?.month_version_id?.kpi_items || assignment?.template_id?.kpi_items || [];
 
 
-  const reviewKpis  = currentReview?.kpi_breakdown || [];
-  const metTargets  = isHRReviewed
+  const reviewKpis = currentReview?.kpi_breakdown || [];
+  const metTargets = isHRReviewed
     ? reviewKpis.filter(k => (k.actual_value || 0) >= k.target).length
     : kpiItems.filter(item => (actuals[item._id] || 0) >= item.target).length;
-  const totalKpis   = isHRReviewed ? reviewKpis.length : kpiItems.length;
+  const totalKpis = isHRReviewed ? reviewKpis.length : kpiItems.length;
 
   if (loading) return (
     <div style={{ display: "flex", justifyContent: "center", alignItems: "center", height: "100vh" }}>
       <div style={{ textAlign: "center" }}>
-        <div style={{ width: 40, height: 40, border: "4px solid #e5e7eb", borderTopColor: "#2563eb", borderRadius: "50%", animation: "spin 0.8s linear infinite", margin: "0 auto 12px" }}/>
+        <div style={{ width: 40, height: 40, border: "4px solid #e5e7eb", borderTopColor: "#2563eb", borderRadius: "50%", animation: "spin 0.8s linear infinite", margin: "0 auto 12px" }} />
         <p style={{ color: "#6b7280", fontSize: 14 }}>Loading performance data...</p>
         <style>{`@keyframes spin { to { transform:rotate(360deg); } }`}</style>
       </div>
@@ -368,7 +364,7 @@ const currentScore  = calcCurrentScore(currentReview);
             <div className="perf-hero-card">
               <div className="perf-hero-inner">
                 <div className="perf-ring-wrap">
-                  <ScoreRing score={currentScore} size={220}/>
+                  <ScoreRing score={currentScore} size={220} />
                 </div>
                 <div className="perf-score-info">
                   <p style={{ margin: "0 0 4px", fontSize: 12, fontWeight: 700, color: "#9ca3af", textTransform: "uppercase", letterSpacing: "1px" }}>Overall Performance Score</p>
@@ -378,11 +374,11 @@ const currentScore  = calcCurrentScore(currentReview);
                   </div>
                   <div className="perf-stats-row">
                     {[
-  { label: "Period",       value: isHRReviewed ? currentReview.period : assignment.period },
-  { label: "Total KPIs",   value: totalKpis },
-  { label: "Targets Met",  value: `${metTargets} / ${totalKpis}` },
-  { label: "Past Reviews", value: reviews.length },
-].map((s, i) => (
+                      { label: "Period", value: isHRReviewed ? currentReview.period : assignment.period },
+                      { label: "Total KPIs", value: totalKpis },
+                      { label: "Targets Met", value: `${metTargets} / ${totalKpis}` },
+                      { label: "Past Reviews", value: reviews.length },
+                    ].map((s, i) => (
                       <div key={i}>
                         <p style={{ margin: 0, fontSize: 11, color: "#9ca3af", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.5px" }}>{s.label}</p>
                         <p style={{ margin: "2px 0 0", fontSize: 18, fontWeight: 800, color: "#1a1a2e" }}>{s.value}</p>
@@ -393,13 +389,12 @@ const currentScore  = calcCurrentScore(currentReview);
                 <div className="perf-rating-scale">
                   <p style={{ margin: "0 0 10px", fontSize: 11, fontWeight: 700, color: "#9ca3af", textTransform: "uppercase", letterSpacing: "0.5px" }}>Rating Scale</p>
                   {[
-                    { range: "90–100%", label: "Outstanding",          color: "#16a34a" },
-                    { range: "75–89%",  label: "Exceeds Expectations", color: "#2563eb" },
-                    { range: "60–74%",  label: "Meets Expectations",   color: "#d97706" },
-                    { range: "45–59%",  label: "Needs Improvement",    color: "#ea580c" },
-                    { range: "< 45%",   label: "Unsatisfactory",       color: "#dc2626" },
+                    ...getKpiLevels().map((l, idx, arr) => ({
+                      range: idx === 0 ? `${l.min}%+` : idx === arr.length - 1 ? `< ${arr[idx - 1].min}%` : `${l.min}–${arr[idx - 1].min - 1}%`,
+                      label: l.label, color: l.color,
+                    })),
                   ].map((r, i) => (
-                    <div key={i} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "6px 0", borderBottom: i < 4 ? "1px solid #f3f4f6" : "none", gap: 12 }}>
+                    <div key={i} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "6px 0", borderBottom: i < getKpiLevels().length - 1 ? "1px solid #f3f4f6" : "none", gap: 12 }}>
                       <span style={{ fontSize: 12, color: "#6b7280", minWidth: 56 }}>{r.range}</span>
                       <span style={{ fontSize: 11, fontWeight: 700, color: r.color, background: `${r.color}15`, padding: "3px 10px", borderRadius: 4, whiteSpace: "nowrap" }}>{r.label}</span>
                     </div>
@@ -410,8 +405,8 @@ const currentScore  = calcCurrentScore(currentReview);
 
             <div className="perf-tabs">
               {[
-                { id: "current", label: "Current KPIs",   icon: <BarChart2 size={15}/> },
-                { id: "history", label: "Review History", icon: <FileText size={15}/> },
+                { id: "current", label: "Current KPIs", icon: <BarChart2 size={15} /> },
+                { id: "history", label: "Review History", icon: <FileText size={15} /> },
               ].map(tab => (
                 <button key={tab.id} className="perf-tab-btn" onClick={() => setActiveTab(tab.id)} style={{ background: activeTab === tab.id ? "#2563eb" : "transparent", color: activeTab === tab.id ? "#fff" : "#6b7280" }}>
                   {tab.icon}{tab.label}
@@ -423,13 +418,13 @@ const currentScore  = calcCurrentScore(currentReview);
               <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
                 <div className="perf-card-pad" style={{ background: "#fff", borderRadius: 14, border: "1px solid #e5e7eb" }}>
                   <h3 style={{ margin: "0 0 6px", fontSize: 16, fontWeight: 700, color: "#1a1a2e" }}>
-  KPI Progress — {isHRReviewed ? currentReview.period : assignment.period}
-</h3>
-{isShowingLastMonth && (
-  <p style={{ margin: "0 0 12px", fontSize: 12, color: "#2563eb", fontWeight: 600 }}>
-    📅 Showing your last reviewed month ({currentReview.period}) — {assignment.period} review pending
-  </p>
-)}
+                    KPI Progress — {isHRReviewed ? currentReview.period : assignment.period}
+                  </h3>
+                  {isShowingLastMonth && (
+                    <p style={{ margin: "0 0 12px", fontSize: 12, color: "#2563eb", fontWeight: 600 }}>
+                      📅 Showing your last reviewed month ({currentReview.period}) — {assignment.period} review pending
+                    </p>
+                  )}
                   <p style={{ margin: "0 0 20px", color: "#6b7280", fontSize: 13 }}>{assignment.template_id?.role} · {assignment.template_id?.department}</p>
 
                   {isHRReviewed ? (
@@ -448,13 +443,13 @@ const currentScore  = calcCurrentScore(currentReview);
                                 <span style={{ fontSize: 13, fontWeight: 700, color }}>{k.actual_value ?? "—"} / {k.target} {k.unit}</span>
                                 <span style={{ marginLeft: 8, fontSize: 12, fontWeight: 700, color: pct >= 100 ? "#16a34a" : color }}>{pct}%</span>
                               </div>
-          
+
                             </div>
                             {k.notes && (
                               <p style={{ margin: "0 0 6px", fontSize: 12, color: "#9ca3af" }}>ℹ️ {k.notes}</p>
                             )}
                             <div style={{ background: "#f3f4f6", borderRadius: 99, height: 10, overflow: "hidden" }}>
-                              <div style={{ width: `${pct}%`, height: "100%", background: color, borderRadius: 99, transition: "width 1s ease" }}/>
+                              <div style={{ width: `${pct}%`, height: "100%", background: color, borderRadius: 99, transition: "width 1s ease" }} />
                             </div>
                             <div style={{ display: "flex", justifyContent: "space-between", marginTop: 4 }}>
                               <span style={{ fontSize: 11, color: "#9ca3af" }}>HR Verified</span>
@@ -473,7 +468,7 @@ const currentScore  = calcCurrentScore(currentReview);
                   ) : (
                     kpiItems.length === 0
                       ? <p style={{ color: "#9ca3af", textAlign: "center", padding: "40px 0" }}>No KPI items found.</p>
-                      : kpiItems.map(item => <KpiBar key={item._id} item={item} actual={actuals[item._id]}/>)
+                      : kpiItems.map(item => <KpiBar key={item._id} item={item} actual={actuals[item._id]} />)
                   )}
 
                   <div style={{ background: "#f8fafc", borderRadius: 8, padding: "10px 14px", display: "flex", justifyContent: "space-between", marginTop: 8, border: "1px solid #e5e7eb" }}>
@@ -495,7 +490,7 @@ const currentScore  = calcCurrentScore(currentReview);
                     <p style={{ color: "#6b7280" }}>No reviews completed yet. Your first review will appear here.</p>
                   </div>
                 ) : (
-                  reviews.map((r, i) => <ReviewCard key={i} review={r}/>)
+                  reviews.map((r, i) => <ReviewCard key={i} review={r} />)
                 )}
               </div>
             )}

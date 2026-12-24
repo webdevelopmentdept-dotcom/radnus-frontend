@@ -160,6 +160,8 @@ const HR_MENU = [
     items: [
       { to: "/hr/dashboard/performance/department-scoreboard", end: false, icon: ChartAverageIcon, size: 20, label: "Department Scoreboard", flow: null, notif: false },
       { to: "/hr/dashboard/performance/variable-pay", end: false, icon: ChartAverageIcon, size: 20, label: "Variable Pay", flow: null, notif: false },
+      { to: "/hr/dashboard/performance/classification", end: false, icon: Setting07Icon, size: 20, label: "KPI Classification", flow: null, notif: false },
+      { to: "/hr/dashboard/performance/pip", end: false, icon: Target01Icon, size: 20, label: "PIP", flow: null, notif: false },
     ],
   },
   {
@@ -235,7 +237,7 @@ const HR_MENU = [
       { to: "/hr/dashboard/incentives/plans", end: false, icon: ChartAverageIcon, size: 18, label: "Incentive Plans", flow: "1", notif: false },
       { to: "/hr/dashboard/incentives/assign", end: false, icon: UserMultiple02Icon, size: 18, label: "Assign Plans", flow: "2", notif: false },
       { to: "/hr/dashboard/incentives/results", end: false, icon: Medal01Icon, size: 18, label: "Results & Payout", flow: "3", notif: false },
-      { to: "/hr/dashboard/incentives/loan-payouts", end: false, icon: MoneyBag01Icon, size: 18,label: "Other Incentive Payouts", flow: "4", notif: false },
+      { to: "/hr/dashboard/incentives/loan-payouts", end: false, icon: MoneyBag01Icon, size: 18, label: "Other Incentive Payouts", flow: "4", notif: false },
     ],
   },
   {

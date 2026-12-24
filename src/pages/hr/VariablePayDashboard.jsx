@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
+import useKpiClassification, { ratingInfoFor } from "../../hooks/useKpiClassification";
 import axios from "axios";
 import {
   Download, Calculator, CheckCircle, DollarSign, Users,
@@ -22,13 +23,8 @@ const STATUS_COLORS = {
   paid:     { bg: "#f0fdf4", color: "#16a34a", label: "Paid" },
 };
 
-const getRatingInfo = (score) => {
-  if (score >= 90) return { label: "Outstanding",          color: "#16a34a" };
-  if (score >= 75) return { label: "Exceeds Expectations", color: "#2563eb" };
-  if (score >= 60) return { label: "Meets Expectations",   color: "#d97706" };
-  if (score >= 45) return { label: "Needs Improvement",    color: "#ea580c" };
-  return              { label: "Unsatisfactory",           color: "#dc2626" };
-};
+const getRatingInfo = (score) => ratingInfoFor(score);
+
 
 const STYLES = `
   .vp-page { padding: 28px 32px; }
@@ -92,6 +88,7 @@ function ScoreSlider({ label, weight, value, onChange }) {
 
 // ── Main Component ────────────────────────────────────────────────────────────
 export default function VariablePayDashboard() {
+  useKpiClassification();
   const [records, setRecords]       = useState([]);
   const [employees, setEmployees]   = useState([]);
   const [loading, setLoading]       = useState(true);
@@ -347,7 +344,7 @@ export default function VariablePayDashboard() {
             </div>
 
             {/* Live Result */}
-            <div style={{ background: perfScore >= 90 ? "#f0fdf4" : perfScore >= 60 ? "#eff6ff" : "#fffbeb", border:`1px solid ${getRatingInfo(perfScore).color}33`, borderRadius:12, padding:"18px 22px", marginBottom:16, display:"flex", justifyContent:"space-between", alignItems:"center", flexWrap:"wrap", gap:12 }}>
+            <div style={{ background: getRatingInfo(perfScore).bg, border:`1px solid ${getRatingInfo(perfScore).color}33`, borderRadius:12, padding:"18px 22px", marginBottom:16, display:"flex", justifyContent:"space-between", alignItems:"center", flexWrap:"wrap", gap:12 }}>
               <div>
                 <p style={{ margin:"0 0 2px", fontSize:12, color:"#6b7280", fontWeight:600 }}>PERFORMANCE SCORE</p>
                 <p style={{ margin:0, fontSize:32, fontWeight:900, color: getRatingInfo(perfScore).color }}>{perfScore}%</p>

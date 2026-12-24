@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
+import useKpiClassification, { ratingInfoFor } from "../../hooks/useKpiClassification";
 import axios from "axios";
 import { CheckCircle, Users, Star, ChevronDown, ChevronUp, Download, TrendingUp } from "lucide-react";
 import * as XLSX from "xlsx";
@@ -6,12 +7,8 @@ import * as XLSX from "xlsx";
 const API_BASE = import.meta.env.VITE_API_BASE_URL;
 
 const getRatingInfo = (score) => {
-  if (!score || score === 0) return { label: "No Data",              color: "#9ca3af", bg: "#f3f4f6", bar: "#d1d5db" };
-  if (score >= 90)           return { label: "Outstanding",          color: "#059669", bg: "#ecfdf5", bar: "#10b981" };
-  if (score >= 75)           return { label: "Exceeds Expectations", color: "#2563eb", bg: "#eff6ff", bar: "#3b82f6" };
-  if (score >= 60)           return { label: "Meets Expectations",   color: "#d97706", bg: "#fffbeb", bar: "#f59e0b" };
-  if (score >= 45)           return { label: "Needs Improvement",    color: "#ea580c", bg: "#fff7ed", bar: "#f97316" };
-  return                            { label: "Unsatisfactory",       color: "#dc2626", bg: "#fef2f2", bar: "#ef4444" };
+  if (!score || score === 0) return { label: "No Data", color: "#9ca3af", bg: "#f3f4f6", bar: "#d1d5db" };
+  return ratingInfoFor(score);
 };
 
 const REVIEWER_COLORS = {
@@ -127,6 +124,7 @@ function CycleSearchDropdown({ cycles, selectedCycle, onSelect }) {
 }
 
 export default function FeedbackSubmissions() {
+  useKpiClassification();
   const [cycles, setCycles]           = useState([]);
   const [selectedCycle, setSelectedCycle] = useState(null);
   const [summary, setSummary]         = useState([]);

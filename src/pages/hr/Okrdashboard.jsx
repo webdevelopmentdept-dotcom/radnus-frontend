@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
+import useKpiClassification, { ratingInfoFor } from "../../hooks/useKpiClassification";
 import axios from "axios";
 import {
   Users, Award, BarChart2, Building2,
@@ -12,13 +13,7 @@ import * as XLSX from "xlsx";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL;
 
-const getRatingInfo = (score) => {
-  if (score >= 90) return { label: "Outstanding", color: "#16a34a", bg: "#f0fdf4" };
-  if (score >= 75) return { label: "Exceeds Expectations", color: "#2563eb", bg: "#eff6ff" };
-  if (score >= 60) return { label: "Meets Expectations", color: "#d97706", bg: "#fffbeb" };
-  if (score >= 45) return { label: "Needs Improvement", color: "#ea580c", bg: "#fff7ed" };
-  return { label: "Unsatisfactory", color: "#dc2626", bg: "#fef2f2" };
-};
+const getRatingInfo = (score) => ratingInfoFor(score);
 
 const getProgressColor = (pct) => {
   if (pct >= 100) return "#16a34a";
@@ -332,7 +327,7 @@ function EmployeeRow({ row, idx, expanded, onToggle, onDelete }) {
                       <span style={{ fontWeight: 700, fontSize: 13, color: "#2563eb" }}>Review Finalized</span>
                     </div>
                     <p style={{ margin: 0, fontSize: 22, fontWeight: 900, color: getRatingInfo(row.review.final_score).color }}>{row.review.final_score}%</p>
-                    <p style={{ margin: 0, fontSize: 12, fontWeight: 700, color: getRatingInfo(row.review.final_score).color }}>{row.review.rating}</p>
+                    <p style={{ margin: 0, fontSize: 12, fontWeight: 700, color: getRatingInfo(row.review.final_score).color }}>{getRatingInfo(row.review.final_score).label}</p>
                     {row.review.hr_comment && (
                       <div style={{ marginTop: 10, padding: "8px 12px", background: "#fff", borderRadius: 7, border: "1px solid #e5e7eb" }}>
                         <p style={{ margin: "0 0 3px", fontSize: 11, fontWeight: 700, color: "#6b7280" }}>HR FEEDBACK</p>
@@ -436,7 +431,7 @@ function EmployeeCard({ row, onDelete }) {
           {row.review && (
             <div style={{ marginTop: 12, background: "#eff6ff", borderRadius: 8, padding: "10px 12px", display: "flex", alignItems: "center", gap: 8 }}>
               <Award size={14} color="#2563eb" />
-              <span style={{ fontSize: 12, fontWeight: 700, color: "#2563eb" }}>Final Review: {row.review.final_score}% — {row.review.rating}</span>
+              <span style={{ fontSize: 12, fontWeight: 700, color: "#2563eb" }}>Final Review: {row.review.final_score}% — {getRatingInfo(row.review.final_score).label}</span>
             </div>
           )}
           <div style={{ marginTop: 10, background: row.self_assessment ? "#f0fdf4" : "#fffbeb", borderRadius: 8, padding: "10px 12px", display: "flex", alignItems: "center", gap: 8 }}>
@@ -453,6 +448,7 @@ function EmployeeCard({ row, onDelete }) {
 
 // ── Main Component ────────────────────────────────────────────────────────────
 export default function OkrDashboard() {
+  useKpiClassification();
   const [data, setData] = useState([]);
   const [summary, setSummary] = useState(null);
   const [deptSummary, setDeptSummary] = useState([]);

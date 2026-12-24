@@ -3,6 +3,8 @@ import axios from "axios";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ChartAverageIcon, Download04Icon } from "@hugeicons/core-free-icons";
 import ExcelJS from "exceljs";
+import useKpiClassification, { ratingInfoFor } from "../../hooks/useKpiClassification";
+import { toArgb } from "../../utils/kpiClassification";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL;
 
@@ -39,27 +41,25 @@ function formatDateLabel(dateStr) {
 
 // ── Achi% color (used for both the on-screen table and the Excel export) ──
 function achiColor(pct) {
-  if (pct >= 90) return { bg: "#dcfce7", color: "#15803d" };
-  if (pct >= 50) return { bg: "#fef9c3", color: "#92400e" };
-  return { bg: "#fee2e2", color: "#dc2626" };
+  const l = ratingInfoFor(pct);
+  return { bg: l.bg, color: l.color };
 }
 
 // ARGB versions of the same three buckets, for exceljs fills/fonts
 function achiFillARGB(pct) {
-  if (pct >= 90) return "FFDCFCE7";
-  if (pct >= 50) return "FFFEF9C3";
-  return "FFFEE2E2";
+  return toArgb(ratingInfoFor(pct).bg);
 }
+
 function achiFontARGB(pct) {
-  if (pct >= 90) return "FF15803D";
-  if (pct >= 50) return "FF92400E";
-  return "FFDC2626";
+  return toArgb(ratingInfoFor(pct).color);
 }
+
 
 const THIN_BORDER = { style: "thin", color: { argb: "FFE5E7EB" } };
 const CELL_BORDER = { top: THIN_BORDER, left: THIN_BORDER, bottom: THIN_BORDER, right: THIN_BORDER };
 
 export default function DepartmentScoreboard() {
+  useKpiClassification();
   const [departments, setDepartments] = useState([]);
   const [department, setDepartment]   = useState("");
   const [period, setPeriod]           = useState("");
