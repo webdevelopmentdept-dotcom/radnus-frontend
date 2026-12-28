@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import useKpiClassification, { ratingInfoFor } from "../../hooks/useKpiClassification";
 import axios from "axios";
 import {
   Calendar, ClipboardList, Clock, CheckCircle2, PartyPopper,
@@ -9,13 +10,7 @@ import ActionedBy from "../../components/hr/ActionedBy";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL;
 
-const getRatingInfo = (score) => {
-  if (score >= 90) return { label: "Outstanding", color: "#16a34a", bg: "#f0fdf4" };
-  if (score >= 75) return { label: "Exceeds Expectations", color: "#2563eb", bg: "#eff6ff" };
-  if (score >= 60) return { label: "Meets Expectations", color: "#d97706", bg: "#fffbeb" };
-  if (score >= 45) return { label: "Needs Improvement", color: "#ea580c", bg: "#fff7ed" };
-  return { label: "Unsatisfactory", color: "#dc2626", bg: "#fef2f2" };
-};
+const getRatingInfo = (score) => ratingInfoFor(score);
 
 const getProgressColor = (pct) => {
   if (pct >= 100) return "#16a34a";
@@ -77,6 +72,7 @@ const STYLES = `
 `;
 
 export default function PerformanceReviews() {
+  useKpiClassification();
   const [assessments, setAssessments] = useState([]);
   const [completedReviews, setCompletedReviews] = useState([]);
   const [incentivePlans, setIncentivePlans] = useState([]);

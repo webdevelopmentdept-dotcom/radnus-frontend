@@ -2,22 +2,16 @@ import { useState, useEffect, useMemo } from "react";
 import axios from "axios";
 import * as XLSX from "xlsx";
 import KpiCycleView from "./KpiCycleView";
+import useKpiClassification, { ratingInfoFor, getKpiLevels } from "../../hooks/useKpiClassification";
 import { Download, TrendingUp, Users, Award, BarChart2, Building2, User, Globe, AlertTriangle, Target } from "lucide-react";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL;
 
-const getRatingInfo = (score) => {
-  if (score >= 90) return { label: "Outstanding", color: "#16a34a", bg: "#f0fdf4" };
-  if (score >= 75) return { label: "Exceeds Expectations", color: "#2563eb", bg: "#eff6ff" };
-  if (score >= 60) return { label: "Meets Expectations", color: "#d97706", bg: "#fffbeb" };
-  if (score >= 45) return { label: "Needs Improvement", color: "#ea580c", bg: "#fff7ed" };
-  return { label: "Unsatisfactory", color: "#dc2626", bg: "#fef2f2" };
-};
+const getRatingInfo = (score) => ratingInfoFor(score);
 
-const RATING_OPTIONS = [
-  "All Ratings", "Outstanding", "Exceeds Expectations",
-  "Meets Expectations", "Needs Improvement", "Unsatisfactory",
-];
+// Filled with the live levels (see syncRatingOptions). Index 0 is always "All Ratings".
+const RATING_OPTIONS = ["All Ratings"];
+const syncRatingOptions = () => { RATING_OPTIONS.length = 1; getKpiLevels().forEach(l => RATING_OPTIONS.push(l.label)); };
 
 const labelStyle = { display: "block", fontSize: 12, fontWeight: 700, color: "#374151", marginBottom: 6 };
 const inputStyle = {
@@ -104,7 +98,7 @@ function RatingDistribution({ counts, total }) {
       <p style={{ margin: "0 0 14px", fontWeight: 700, fontSize: 14, color: "#1a1a2e" }}>Rating Distribution</p>
       <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
         {RATING_OPTIONS.slice(1).map(rating => {
-          const score = rating === "Outstanding" ? 95 : rating === "Exceeds Expectations" ? 80 : rating === "Meets Expectations" ? 65 : rating === "Needs Improvement" ? 50 : 30;
+          const score = (getKpiLevels().find(l => l.label === rating) || { min: 0 }).min;
           const { color } = getRatingInfo(score);
           const count = counts[rating] || 0;
           const pct = total ? Math.round((count / total) * 100) : 0;
@@ -536,7 +530,7 @@ function IndividualView({ reviews }) {
     let data = [...reviews];
     if (filterDept !== "All") data = data.filter(r => r.employee_id?.department === filterDept);
     if (filterPeriod !== "All") data = data.filter(r => r.period === filterPeriod);
-    if (filterRating !== "All Ratings") data = data.filter(r => r.rating === filterRating);
+    if (filterRating !== "All Ratings") data = data.filter(r => getRatingInfo(r.final_score || 0).label === filterRating);
     if (searchName.trim()) data = data.filter(r => r.employee_id?.name?.toLowerCase().includes(searchName.toLowerCase()));
     data.sort((a, b) => {
       if (sortBy === "score_desc") return (b.final_score || 0) - (a.final_score || 0);
@@ -554,7 +548,7 @@ function IndividualView({ reviews }) {
     const avg = Math.round(scores.reduce((a, b) => a + b, 0) / scores.length);
     const counts = {};
     RATING_OPTIONS.slice(1).forEach(r => { counts[r] = 0; });
-    filtered.forEach(r => { if (r.rating) counts[r.rating] = (counts[r.rating] || 0) + 1; });
+    filtered.forEach(r => { const lb = getRatingInfo(r.final_score || 0).label; counts[lb] = (counts[lb] || 0) + 1; });
     return { avg, top: Math.max(...scores), counts };
   }, [filtered]);
 
@@ -567,7 +561,7 @@ function IndividualView({ reviews }) {
         { label: "Total Reviews", value: filtered.length, icon: <Users size={20} color="#2563eb" />, color: "#2563eb", bg: "#eff6ff" },
         { label: "Avg Score", value: `${stats.avg}%`, icon: <BarChart2 size={20} color="#d97706" />, color: "#d97706", bg: "#fffbeb" },
         { label: "Top Score", value: filtered.length ? `${stats.top}%` : "—", icon: <TrendingUp size={20} color="#16a34a" />, color: "#16a34a", bg: "#f0fdf4" },
-        { label: "Outstanding", value: stats.counts["Outstanding"] || 0, icon: <Award size={20} color="#7c3aed" />, color: "#7c3aed", bg: "#f5f3ff" },
+        { label: getKpiLevels()[0].label, value: stats.counts[getKpiLevels()[0].label] || 0, icon: <Award size={20} color="#7c3aed" />, color: "#7c3aed", bg: "#f5f3ff" },
       ]} />
       <RatingDistribution counts={stats.counts} total={filtered.length} />
 
@@ -774,7 +768,7 @@ function TeamView({ reviews }) {
       const avg = Math.round(d.totalScore / d.reviews.length);
       const counts = {};
       RATING_OPTIONS.slice(1).forEach(r => { counts[r] = 0; });
-      d.reviews.forEach(r => { if (r.rating) counts[r.rating]++; });
+      d.reviews.forEach(r => { const lb = getRatingInfo(r.final_score || 0).label; counts[lb] = (counts[lb] || 0) + 1; });
       return { ...d, avg, top: Math.max(...scores), bottom: Math.min(...scores), employeeCount: d.reviews.length, counts };
     }).sort((a, b) => b.avg - a.avg);
   }, [filtered]);
@@ -826,14 +820,14 @@ function TeamView({ reviews }) {
                 </div>
                 <div><p style={{ margin: "0 0 4px", fontSize: 11, color: "#9ca3af", fontWeight: 600 }}>TOP</p><span style={{ fontWeight: 700, color: "#16a34a", fontSize: 15 }}>{dept.top}%</span></div>
                 <div><p style={{ margin: "0 0 4px", fontSize: 11, color: "#9ca3af", fontWeight: 600 }}>LOWEST</p><span style={{ fontWeight: 700, color: "#dc2626", fontSize: 15 }}>{dept.bottom}%</span></div>
-                <div><p style={{ margin: "0 0 4px", fontSize: 11, color: "#9ca3af", fontWeight: 600 }}>OUTSTANDING</p><span style={{ fontWeight: 700, color: "#7c3aed", fontSize: 15 }}>{dept.counts["Outstanding"] || 0}</span></div>
+                <div><p style={{ margin: "0 0 4px", fontSize: 11, color: "#9ca3af", fontWeight: 600 }}>{getKpiLevels()[0].label.toUpperCase()}</p><span style={{ fontWeight: 700, color: "#7c3aed", fontSize: 15 }}>{dept.counts[getKpiLevels()[0].label] || 0}</span></div>
                 <button style={{ background: isExpanded ? "#f3f4f6" : "#eff6ff", border: "none", borderRadius: 7, padding: "7px 14px", fontSize: 12, fontWeight: 600, cursor: "pointer", color: isExpanded ? "#374151" : "#2563eb", justifySelf: "end" }}>
                   {isExpanded ? "▲ Collapse" : "▼ Members"}
                 </button>
               </div>
               <div style={{ padding: "0 20px 14px", display: "flex", gap: 8 }}>
                 {RATING_OPTIONS.slice(1).map(r => {
-                  const s = r === "Outstanding" ? 95 : r === "Exceeds Expectations" ? 80 : r === "Meets Expectations" ? 65 : r === "Needs Improvement" ? 50 : 30;
+                  const s = (getKpiLevels().find(l => l.label === r) || { min: 0 }).min;
                   const { color: c } = getRatingInfo(s);
                   const cnt = dept.counts[r] || 0;
                   const pct = dept.employeeCount ? Math.round((cnt / dept.employeeCount) * 100) : 0;
@@ -925,7 +919,7 @@ function OverallView({ reviews }) {
     const avg = Math.round(scores.reduce((a, b) => a + b, 0) / scores.length);
     const counts = {};
     RATING_OPTIONS.slice(1).forEach(r => { counts[r] = 0; });
-    filtered.forEach(r => { if (r.rating) counts[r.rating]++; });
+    filtered.forEach(r => { const lb = getRatingInfo(r.final_score || 0).label; counts[lb] = (counts[lb] || 0) + 1; });
     const topEmployees = [...filtered].sort((a, b) => (b.final_score || 0) - (a.final_score || 0)).slice(0, 5);
     const periodMap = {};
     filtered.forEach(r => { if (!periodMap[r.period]) periodMap[r.period] = { total: 0, count: 0 }; periodMap[r.period].total += r.final_score || 0; periodMap[r.period].count++; });
@@ -1022,10 +1016,13 @@ function OverallView({ reviews }) {
 
 // ── MAIN COMPONENT ────────────────────────────────────────────────────────────
 export default function PerformanceReports() {
+  const { levels: kpiLevels } = useKpiClassification();
+  syncRatingOptions();
   const [reviews, setReviews] = useState([]);
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState(null);
   const [activeView, setActiveView] = useState("individual");
+  const reviewsLive = useMemo(() => reviews.slice(), [reviews, kpiLevels]);   // new array when levels change, so the views recount
 
   useEffect(() => { fetchReports(); }, []);
 
@@ -1050,7 +1047,7 @@ export default function PerformanceReports() {
       "Self Score (%)":  r.self_score ?? "—",
       "Final Score (%)": r.final_score ?? "—",
       "Gap (%)": r.final_score != null ? 100 - r.final_score : "—",
-      "Rating":        r.rating || "—",
+      "Rating":        r.final_score != null ? getRatingInfo(r.final_score).label : "—",
       "HR Comment":    r.hr_comment || "—",
       "Reviewed On":   r.createdAt ? new Date(r.createdAt).toLocaleDateString("en-IN") : "—"
     }));
@@ -1106,10 +1103,10 @@ export default function PerformanceReports() {
         </div>
       ) : (
         <>
-          {activeView === "individual" && <IndividualView reviews={reviews} />}
-          {activeView === "team"       && <TeamView reviews={reviews} />}
-          {activeView === "overall"    && <OverallView reviews={reviews} />}
-          {activeView === "gap"        && <GapAnalysisView reviews={reviews} />}
+          {activeView === "individual" && <IndividualView reviews={reviewsLive} />}
+          {activeView === "team"       && <TeamView reviews={reviewsLive} />}
+          {activeView === "overall"    && <OverallView reviews={reviewsLive} />}
+          {activeView === "gap"        && <GapAnalysisView reviews={reviewsLive} />}
           {activeView === "kpi"        && <KpiCycleView endpoint={`${API_BASE}/api/performance-reviews/kpi-compliance`} />}
         </>
       )}

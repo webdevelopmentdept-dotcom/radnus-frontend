@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useRef } from "react";
+import useKpiClassification, { ratingInfoFor } from "../../hooks/useKpiClassification";
 import axios from "axios";
 import {
   Mail, Phone, FileText, CheckCircle, Clock,
@@ -27,8 +28,8 @@ function ScoreArc({ score = 0 }) {
   const r = 44;
   const circ = 2 * Math.PI * r;
   const offset = circ - (Math.min(score, 100) / 100) * circ;
-  const color = score >= 75 ? "#00c896" : score >= 50 ? "#4f8ef7" : score >= 30 ? "#f0a500" : "#f45b5b";
-  const label = score >= 90 ? "Outstanding" : score >= 75 ? "Exceeds" : score >= 60 ? "Meets Expectations" : score >= 45 ? "Needs Improvement" : "Below Target";
+  const color = ratingInfoFor(score).color;
+  const label = ratingInfoFor(score).label;
   return (
     <div style={{ position: "relative", width: size, height: size, flexShrink: 0 }}>
       <svg width={size} height={size} style={{ transform: "rotate(-90deg)" }}>
@@ -571,6 +572,7 @@ function InternalJobRow({ job, employeeId, apiBase, onApplySuccess, onWithdrawSu
 }
 
 export default function EmployeeDashboard() {
+  useKpiClassification();
   const [employee, setEmployee] = useState(null);
   const [loading, setLoading] = useState(true);
   const [isEditing, setIsEditing] = useState(false);
@@ -830,7 +832,7 @@ export default function EmployeeDashboard() {
     cursor: "pointer",
   };
 
-  const scoreColor = kpiScore === null ? "#c5cad8" : kpiScore >= 75 ? "#00c896" : kpiScore >= 50 ? "#4f8ef7" : kpiScore >= 30 ? "#f0a500" : "#f45b5b";
+  const scoreColor = kpiScore === null ? "#c5cad8" : ratingInfoFor(kpiScore).color;
   const statusColor = isApproved ? "#00a875" : isRejected ? "#f45b5b" : "#d97706";
   const StatusIcon = isApproved ? CheckCircle : isRejected ? X : Hourglass;
   const statusIconColor = isApproved ? "#00a875" : isRejected ? "#f45b5b" : "#d97706";
@@ -1069,7 +1071,7 @@ export default function EmployeeDashboard() {
             </div>
             <div style={{ minWidth: 0, overflow: "hidden" }}>
               <p className="ed-topbar-name">{employee.name}</p>
-             <p className="ed-topbar-sub">{employee.designation}<TeamLeadBadge role={teamRole} /></p>
+              <p className="ed-topbar-sub">{employee.designation}<TeamLeadBadge role={teamRole} /></p>
             </div>
           </div>
           <div className="ed-topbar-right">
@@ -1131,8 +1133,8 @@ export default function EmployeeDashboard() {
               ) : (
                 <>
                   <p className="ed-hero-name">{employee.name}</p>
-              <p className="ed-hero-role">{employee.designation} · {employee.department}</p>
-<TeamLeadBadge role={teamRole} dark block />
+                  <p className="ed-hero-role">{employee.designation} · {employee.department}</p>
+                  <TeamLeadBadge role={teamRole} dark block />
                 </>
               )}
             </div>
@@ -1179,7 +1181,7 @@ export default function EmployeeDashboard() {
 
         {/* Main */}
         <div className="ed-main">
-            <TeamLeadCard role={teamRole} />
+          <TeamLeadCard role={teamRole} />
           <div className="ed-grid-2">
 
             {/* Score Card */}
@@ -1299,32 +1301,32 @@ export default function EmployeeDashboard() {
                 )}
               </div>
 
-           <div style={{ marginTop: 10 }}>
-  {(showAllPerformers ? performersRanked : performersRanked.slice(0, 5)).map((r, i, arr) => {
-    // Dense ranking: tie groups share a rank; next distinct score = prevRank + 1 (no skipping)
-    const rank = i > 0
-      ? (r.final_score === arr[i - 1].final_score ? arr[i - 1]._rank : arr[i - 1]._rank + 1)
-      : 1;
-    r._rank = rank; // cache on the row so the next tie can read it back
-const badgeColors = {
-  1: { bg: "#fef3c7", fg: "#b45309" },
-  2: { bg: "#e5e7eb", fg: "#4b5563" },
-  3: { bg: "#fde3cc", fg: "#c2410c" },
-};
-const badge = badgeColors[rank] || { bg: "#f3f4f6", fg: "#9ca3af" };
-const empId = r.employee_id?._id || r.employee_id;
-const isMe = empId?.toString() === (employee?._id || employee?.id)?.toString();
-const scoreColor = r.final_score >= 90 ? "#00c896" : r.final_score >= 75 ? "#4f8ef7" : r.final_score >= 60 ? "#f0a500" : "#f45b5b";
-return (
-  <div key={r._id} className="ed-ann-row" style={isMe ? { background: "#eff6ff" } : {}}>
-    <div style={{
-      width: 26, height: 26, borderRadius: "50%", flexShrink: 0,
-      display: "flex", alignItems: "center", justifyContent: "center",
-      fontSize: 12, fontWeight: 800,
-      background: badge.bg, color: badge.fg,
-    }}>
-      {rank}
-    </div>       <div style={{
+              <div style={{ marginTop: 10 }}>
+                {(showAllPerformers ? performersRanked : performersRanked.slice(0, 5)).map((r, i, arr) => {
+                  // Dense ranking: tie groups share a rank; next distinct score = prevRank + 1 (no skipping)
+                  const rank = i > 0
+                    ? (r.final_score === arr[i - 1].final_score ? arr[i - 1]._rank : arr[i - 1]._rank + 1)
+                    : 1;
+                  r._rank = rank; // cache on the row so the next tie can read it back
+                  const badgeColors = {
+                    1: { bg: "#fef3c7", fg: "#b45309" },
+                    2: { bg: "#e5e7eb", fg: "#4b5563" },
+                    3: { bg: "#fde3cc", fg: "#c2410c" },
+                  };
+                  const badge = badgeColors[rank] || { bg: "#f3f4f6", fg: "#9ca3af" };
+                  const empId = r.employee_id?._id || r.employee_id;
+                  const isMe = empId?.toString() === (employee?._id || employee?.id)?.toString();
+                  const scoreColor = ratingInfoFor(r.final_score).color;
+                  return (
+                    <div key={r._id} className="ed-ann-row" style={isMe ? { background: "#eff6ff" } : {}}>
+                      <div style={{
+                        width: 26, height: 26, borderRadius: "50%", flexShrink: 0,
+                        display: "flex", alignItems: "center", justifyContent: "center",
+                        fontSize: 12, fontWeight: 800,
+                        background: badge.bg, color: badge.fg,
+                      }}>
+                        {rank}
+                      </div>       <div style={{
                         width: 30, height: 30, borderRadius: "50%", flexShrink: 0,
                         background: "#f0f4ff", border: "1px solid #c7d2fe",
                         display: "flex", alignItems: "center", justifyContent: "center",

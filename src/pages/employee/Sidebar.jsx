@@ -6,7 +6,7 @@ import {
   LogOut, TrendingUp, ClipboardList, Wallet,
   Bell, Settings, CalendarCheck, X,
   ChevronRight, Sun, Moon, Sparkles, MessageCircle, Lock, LifeBuoy, MessageSquarePlus, Target,
-  Package, Users
+  Package, Users , Trophy
 } from "lucide-react";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL;
@@ -17,6 +17,7 @@ const NAV_ITEMS = [
   { href: "/employee/attendance", icon: CalendarCheck, label: "Attendance" },
   // { href: "/employee/work-day", icon: ClipboardList, label: "My Work Day" },
   { href: "/employee/performance", icon: TrendingUp, label: "My Performance" },
+  { href: "/employee/achievers", icon: Trophy, label: "Achievers' Club" },
   { href: "/employee/training", icon: TrendingUp, label: "Training Roadmap" },
   { href: "/employee/self-assessment", icon: ClipboardList, label: "Self Assessment" },
   { href: "/employee/life-vision", icon: Target, label: "My Life Vision" },
@@ -40,7 +41,7 @@ const NAV_ITEMS = [
   { href: "/employee/policies", icon: FileText, label: "Policies" },
   { href: "/employee/announcements", icon: Bell, label: "Announcements" },
   { href: "/employee/raise-ticket", icon: LifeBuoy, label: "Raise Ticket" },
-   { href: "/employee/complaints", icon: ShieldAlert, label: "Complaints" },
+  { href: "/employee/complaints", icon: ShieldAlert, label: "Complaints" },
   { href: "/employee/feedback", icon: MessageSquarePlus, label: "Feedback" },
   { href: "/employee/notifications", icon: Bell, label: "Notifications", badge: true },
   { href: "/employee/settings", icon: Settings, label: "Settings" },
@@ -67,7 +68,8 @@ export default function EmployeeSidebar({ handleLogout, employee, isOpen, setIsO
   const [isTeamLead, setIsTeamLead] = useState(false);
   const [teamHasWfh, setTeamHasWfh] = useState(false);
   const [isLeaveApprover, setIsLeaveApprover] = useState(false);
-    const [isComplaintMember, setIsComplaintMember] = useState(false);
+  const [isComplaintMember, setIsComplaintMember] = useState(false);
+  const [hasPip, setHasPip] = useState(false);
   const [showWorkDay, setShowWorkDay] = useState(false);
   const [active, setActive] = useState(window.location.pathname);
   const [lockToast, setLockToast] = useState(false); // ✅ NEW — lock message toast
@@ -125,7 +127,7 @@ export default function EmployeeSidebar({ handleLogout, employee, isOpen, setIsO
     ];
   }
 
-    if (employee?.canManageSales) {
+  if (employee?.canManageSales) {
     navItems = [
       ...navItems.slice(0, -2),
       { href: "/employee/sales", icon: ClipboardList, label: "Sales" },
@@ -133,7 +135,7 @@ export default function EmployeeSidebar({ handleLogout, employee, isOpen, setIsO
     ];
   }
 
-   if (employee?.salesReportAccess) {
+  if (employee?.salesReportAccess) {
     navItems = [
       ...navItems.slice(0, -2),
       { href: "/employee/sales-report", icon: ClipboardList, label: "Sales Report" },
@@ -182,12 +184,12 @@ export default function EmployeeSidebar({ handleLogout, employee, isOpen, setIsO
   }
 
   if (isTeamLead) {
-  navItems = [
-    ...navItems.slice(0, -2),
-    { href: "/employee/service-team-report", icon: Headphones, label: "Service Team Report" },
-    ...navItems.slice(-2),
-  ];
-}
+    navItems = [
+      ...navItems.slice(0, -2),
+      { href: "/employee/service-team-report", icon: Headphones, label: "Service Team Report" },
+      ...navItems.slice(-2),
+    ];
+  }
 
   useEffect(() => {
     const token = localStorage.getItem("employeeToken") || sessionStorage.getItem("employeeToken");
@@ -195,8 +197,26 @@ export default function EmployeeSidebar({ handleLogout, employee, isOpen, setIsO
     axios
       .get(`${API_BASE}/api/complaints/committee/me`, { headers: { Authorization: `Bearer ${token}` } })
       .then((r) => setIsComplaintMember(!!r.data?.isMember))
+      .catch(() => { });
+  }, []);
+
+  // "My PIP" shows only for an employee who actually has a plan (HR/Admin approved it)
+  useEffect(() => {
+    const token = localStorage.getItem("employeeToken") || sessionStorage.getItem("employeeToken");
+    if (!token) return;
+    axios
+      .get(`${API_BASE}/api/pip/my`, { headers: { Authorization: `Bearer ${token}` } })
+      .then((r) => setHasPip((r.data?.data || []).length > 0))
       .catch(() => {});
   }, []);
+
+  if (hasPip) {
+    navItems = [
+      ...navItems.slice(0, -2),
+      { href: "/employee/pip", icon: Target, label: "My PIP" },
+      ...navItems.slice(-2),
+    ];
+  }
 
   if (isComplaintMember) {
     navItems = [
@@ -205,7 +225,7 @@ export default function EmployeeSidebar({ handleLogout, employee, isOpen, setIsO
       ...navItems.slice(-2),
     ];
   }
-  
+
   if (isLeaveApprover) {
     navItems = [
       ...navItems.slice(0, -2),

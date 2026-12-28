@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import useKpiClassification, { ratingInfoFor, getKpiLevels } from "../../hooks/useKpiClassification";
 import axios from "axios";
 import {
   Download, TrendingUp, Users, Star, Award, BarChart2,
@@ -11,12 +12,8 @@ const API_BASE = import.meta.env.VITE_API_BASE_URL;
 
 /* ─── Helpers (same as Submissions) ─────────────────────────────── */
 const getRatingInfo = (score) => {
-  if (!score || score === 0) return { label: "No Data",              color: "#9ca3af", bg: "#f3f4f6", bar: "#d1d5db" };
-  if (score >= 90)           return { label: "Outstanding",          color: "#059669", bg: "#ecfdf5", bar: "#10b981" };
-  if (score >= 75)           return { label: "Exceeds Expectations", color: "#2563eb", bg: "#eff6ff", bar: "#3b82f6" };
-  if (score >= 60)           return { label: "Meets Expectations",   color: "#d97706", bg: "#fffbeb", bar: "#f59e0b" };
-  if (score >= 45)           return { label: "Needs Improvement",    color: "#ea580c", bg: "#fff7ed", bar: "#f97316" };
-  return                            { label: "Unsatisfactory",       color: "#dc2626", bg: "#fef2f2", bar: "#ef4444" };
+  if (!score || score === 0) return { label: "No Data", color: "#9ca3af", bg: "#f3f4f6", bar: "#d1d5db" };
+  return ratingInfoFor(score);
 };
 
 const REVIEWER_COLORS = {
@@ -75,6 +72,7 @@ const ScoreRing = ({ score, size = 80, stroke = 7 }) => {
 
 /* ══════════════════════════════════════════════════════════════════ */
 export default function FeedbackReports() {
+  useKpiClassification();
   const [cycles,        setCycles]        = useState([]);
   const [selectedCycle, setSelectedCycle] = useState(null);
   const [summary,       setSummary]       = useState([]);
@@ -369,7 +367,7 @@ export default function FeedbackReports() {
               <select className="filter-select" value={ratingFilter} onChange={e=>setRatingFilter(e.target.value)}
                 style={{ padding:"10px 14px",border:"1.5px solid #e2e8f0",borderRadius:10,fontSize:13,color:"#374151",background:"#fff",cursor:"pointer",minWidth:180,transition:"border-color .15s" }}>
                 <option value="all">All Ratings</option>
-                {["Outstanding","Exceeds Expectations","Meets Expectations","Needs Improvement","Unsatisfactory"].map(r=>(
+                {getKpiLevels().map(l=>l.label).map(r=>(
                   <option key={r} value={r}>{r}</option>
                 ))}
               </select>
