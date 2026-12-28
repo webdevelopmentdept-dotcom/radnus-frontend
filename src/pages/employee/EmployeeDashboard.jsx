@@ -12,6 +12,7 @@ import {
 import EmployeeLayout from "./EmployeeLayout";
 import CareerPathModal from "./CareerPathModal";
 import TeamLeadCard, { useTeamRole, TeamLeadBadge } from "./TeamLeadCard";
+import ModuleAlertBanner from "./ModuleAlertBanner";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL;
 
@@ -1082,6 +1083,9 @@ export default function EmployeeDashboard() {
           </div>
         </div>
 
+        {/* <ModuleAlertBanner /> */}
+
+
         {/* Hero Banner */}
         <div className="ed-hero">
           <div className="ed-hero-profile-row">
@@ -1181,6 +1185,8 @@ export default function EmployeeDashboard() {
 
         {/* Main */}
         <div className="ed-main">
+                   <ModuleAlertBanner />
+
           <TeamLeadCard role={teamRole} />
           <div className="ed-grid-2">
 

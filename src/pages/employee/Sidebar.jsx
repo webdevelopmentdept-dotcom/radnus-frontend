@@ -210,13 +210,11 @@ export default function EmployeeSidebar({ handleLogout, employee, isOpen, setIsO
       .catch(() => {});
   }, []);
 
-  if (hasPip) {
     navItems = [
-      ...navItems.slice(0, -2),
-      { href: "/employee/pip", icon: Target, label: "My PIP" },
-      ...navItems.slice(-2),
-    ];
-  }
+    ...navItems.slice(0, -2),
+    { href: "/employee/pip", icon: Target, label: hasPip ? "My PIP" : "PIP Guide" },
+    ...navItems.slice(-2),
+  ];
 
   if (isComplaintMember) {
     navItems = [

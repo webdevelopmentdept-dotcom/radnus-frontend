@@ -161,6 +161,7 @@ import RecognitionSettings from "./pages/hr/RecognitionSettings";
 import KpiClassificationSettings from "./pages/hr/KpiClassificationSettings";
 import PipManagement from "./pages/hr/PipManagement";
 import AchieversManagement from "./pages/hr/AchieversManagement";
+import ModuleAlerts from "./pages/hr/ModuleAlerts";
 import WorkModeManager from "./pages/hr/WorkModeManager";
 import HrWorkTasks from "./pages/hr/HrWorkTasks";
 import HrWorkReports from "./pages/hr/HrWorkReports";
@@ -293,7 +294,7 @@ function App() {
 
         <Route path="/employee/performance" element={<EmployeeProtectedRoute><MyPerformance /></EmployeeProtectedRoute>} />
         <Route path="/employee/pip" element={<EmployeeProtectedRoute><MyPip /></EmployeeProtectedRoute>} />
-        <Route path="/employee/achievers" element={<EmployeeProtectedRoute><MyAchievers /></EmployeeProtectedRoute>} /> 
+        <Route path="/employee/achievers" element={<EmployeeProtectedRoute><MyAchievers /></EmployeeProtectedRoute>} />
         <Route path="/employee/self-assessment" element={<EmployeeProtectedRoute><SelfAssessment /></EmployeeProtectedRoute>} />
         <Route path="/employee/my-team-kpi" element={<EmployeeProtectedRoute><MyTeamKpi /></EmployeeProtectedRoute>} />
         <Route path="/employee/my-applications" element={<EmployeeProtectedRoute><MyApplications /></EmployeeProtectedRoute>} />
@@ -338,7 +339,7 @@ function App() {
         <Route path="/employee/admission" element={<EmployeeProtectedRoute> <Admission /> </EmployeeProtectedRoute>} />
         <Route path="/employee/admission-report" element={<EmployeeProtectedRoute> <AdmissionReport /> </EmployeeProtectedRoute>} />
         <Route path="/employee/sales" element={<EmployeeProtectedRoute> <Sales /> </EmployeeProtectedRoute>} />
-                <Route path="/employee/sales-report" element={<EmployeeProtectedRoute> <SalesReport /> </EmployeeProtectedRoute>} />
+        <Route path="/employee/sales-report" element={<EmployeeProtectedRoute> <SalesReport /> </EmployeeProtectedRoute>} />
         <Route path="/employee/distributor" element={<EmployeeProtectedRoute> <Distributor /> </EmployeeProtectedRoute>} />
         <Route path="/employee/distributor-report" element={<EmployeeProtectedRoute> <DistributorReport /> </EmployeeProtectedRoute>} />
         <Route path="/employee/loan-incentive-payouts" element={<EmployeeProtectedRoute>  <LoanIncentivePayouts /> </EmployeeProtectedRoute>} />
@@ -405,9 +406,9 @@ function App() {
           <Route path="performance/esop" element={<EsopDashboard />} />
           <Route path="performance/department-scoreboard" element={<DepartmentScoreboard />} />
           <Route path="performance/classification" element={<KpiClassificationSettings />} />
-           <Route path="performance/pip" element={<PipManagement />} />
-           <Route path="performance/achievers" element={<AchieversManagement />} />
-
+          <Route path="performance/pip" element={<PipManagement />} />
+          <Route path="performance/achievers" element={<AchieversManagement />} />
+          <Route path="performance/module-alerts" element={<ModuleAlerts />} />
           <Route path="incentives/plans" element={<IncentivePlans />} />
           <Route path="incentives/assign" element={<IncentiveAssign />} />
           <Route path="incentives/results" element={<IncentiveResults />} />
@@ -472,7 +473,7 @@ function App() {
           <Route path="admission/settings" element={<AdminAdmissionSettings />} />
           <Route path="sales" element={<AdminSales />} />
           <Route path="sales/access" element={<AdminSalesAccess />} />
-                    <Route path="sales/products" element={<AdminSalesProducts />} />
+          <Route path="sales/products" element={<AdminSalesProducts />} />
           <Route path="distributor" element={<AdminDistributor />} />
           <Route path="distributor/access" element={<AdminDistributorAccess />} />
           <Route path="applicants" element={<ApplicantList />} />
@@ -491,7 +492,7 @@ function App() {
           <Route path="award-approvals" element={<AwardApprovals />} />
           <Route path="notifications" element={<AdminNotifications />} />
           <Route path="pip" element={<PipManagement />} />
-           <Route path="achievers" element={<AchieversManagement />} />
+          <Route path="achievers" element={<AchieversManagement />} />
           <Route
             path="radnus-connect/shop-owners"
             element={<ShopOwnerList />}
