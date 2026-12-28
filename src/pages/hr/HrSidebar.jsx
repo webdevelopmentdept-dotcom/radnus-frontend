@@ -325,6 +325,7 @@ const HR_MENU = [
     icon: Settings01Icon,
     items: [
       { to: "/hr/dashboard/settings", end: false, icon: Settings01Icon, size: 20, label: "Settings", flow: null, notif: false },
+      { to: "/hr/dashboard/performance/module-alerts", end: false, icon: Target01Icon, size: 20, label: "Module Alerts", flow: null, notif: false },
       { to: "/hr/dashboard/notifications", end: false, icon: Notification01Icon, size: 20, label: "Notifications", flow: null, notif: true },
     ],
   },

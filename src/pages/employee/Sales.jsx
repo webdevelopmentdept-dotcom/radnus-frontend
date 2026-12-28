@@ -65,8 +65,11 @@ const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 let _k = 0;
 const newKey = () => `k${++_k}`;
 
+const istDate = (d = new Date()) => new Date(d).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+
+
 const BLANK = {
-  customerName: "", shopName: "", contactNo: "", alternateContactNo: "", address: "",
+  customerName: "", customerName: "", shopName: "", contactNo: "", alternateContactNo: "", address: "",
   whiteLabel: "", itemsTotal: "", deliveryMode: "", courierCharge: "", quotationNo: "", remarks: "",
 };
 const BLANK_PAY = () => ({ type: "None", amount: "", mode: "Cash", refNo: "", paidDate: today() }); // None | Advance | Full
@@ -76,7 +79,8 @@ const tabFor = (o) =>
   o.status === "DRAFT" ? "drafts" : o.status === "QUOTATION_PENDING" ? "qpending" : o.status === "PAYMENT_PENDING" ? "ppending" : "full";
 
 const orderToForm = (o) => ({
-  ...BLANK,
+    ...BLANK,
+  orderDate: o.orderDate ? istDate(o.orderDate) : "",
   customerName: o.customerName || "",
   shopName: o.shopName || "",
   contactNo: o.contactNo || "",
@@ -630,6 +634,7 @@ export default function Sales() {
                 <div className="adm-card">
                   <h6>Customer details</h6>
                   <div className="sl-grid">
+                    {field("Order date", <input type="date" max={istDate()} value={form.orderDate || istDate()} onChange={(e) => set("orderDate", e.target.value)} />, { req: true })}
                     {field("Customer name", <input value={form.customerName} onChange={(e) => set("customerName", e.target.value)} />, { req: true })}
                     {field("Shop name", <input value={form.shopName} onChange={(e) => set("shopName", e.target.value)} />, { req: true })}
                     {field("Contact No", <input inputMode="numeric" value={form.contactNo} onChange={(e) => set("contactNo", digits(e.target.value, 10))} />, { req: true })}

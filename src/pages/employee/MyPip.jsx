@@ -266,9 +266,32 @@ function PlanCard({ pip, classify, onChanged, defaultOpen }) {
   );
 }
 
+function HowPipWorks({ rules }) {
+  if (!rules) return null;
+  const items = [
+    "A PIP is support to help you improve. It is not a punishment.",
+    `HR gets an alert if your monthly KPI is below ${rules.trigger_below_pct}% for ${rules.trigger_consecutive_months} months in a row, or below ${rules.critical_below_pct}% in any one month.`,
+    "An alert is not a PIP. HR checks the facts first, and a plan starts only after Admin approves it.",
+    `A plan runs for ${rules.duration_days} days, with reviews on Day ${(rules.review_days || []).join(", ")}. The target is ${rules.target_pct}%.`,
+    `At the end the plan is completed, extended (${(rules.extension_days || []).join(" or ")} days) or closed as unsuccessful, followed by an HR review.`,
+    "A PIP does not end your job automatically.",
+    "You can explain your side, read every review and ask for training or support.",
+  ];
+  return (
+    <div style={{ ...card, marginTop: 16 }}>
+      <h3 style={h3}>How PIP works</h3>
+      <ul style={{ margin: 0, paddingLeft: 20, fontSize: 14, lineHeight: 1.8 }}>
+        {items.map((t) => <li key={t}>{t}</li>)}
+      </ul>
+      <p style={{ margin: "12px 0 0", fontSize: 12, color: C.sub }}>If you have any question, please talk to HR.</p>
+    </div>
+  );
+}
+
 export default function MyPip() {
   const { classify } = useKpiClassification();
   const [plans, setPlans] = useState([]);
+  const [rules, setRules] = useState(null);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState(null);
 
@@ -276,6 +299,7 @@ export default function MyPip() {
     try {
       const r = await axios.get(`${API}/my`);
       setPlans(r.data.data || []);
+      setRules(r.data.rules || null);
       setErr(null);
     } catch (e) { setErr(errMsg(e)); }
     finally { setLoading(false); }
@@ -286,11 +310,11 @@ export default function MyPip() {
   const older = plans.filter((p) => p !== current);
 
   return (
-    <EmployeeLayout pageTitle="My PIP">
+    <EmployeeLayout pageTitle={plans.length ? "My PIP" : "PIP Guide"}>
       <div style={{ padding: "28px 32px", background: "#f4f6fb", minHeight: "100vh", boxSizing: "border-box" }}>
         <div style={{ maxWidth: 820 }}>
-          <h1 style={{ margin: 0, fontSize: 24, color: C.text }}>My Performance Improvement Plan</h1>
-          <p style={{ margin: "6px 0 20px", fontSize: 14, color: C.sub }}>This plan is here to support you. It is not a punishment. Your manager and HR will help you reach the target.</p>
+          <h1 style={{ margin: 0, fontSize: 24, color: C.text }}>{plans.length ? "My Performance Improvement Plan" : "Performance Improvement Plan (PIP)"}</h1>
+          <p style={{ margin: "6px 0 20px", fontSize: 14, color: C.sub }}>{plans.length ? "This plan is here to support you. It is not a punishment. Your manager and HR will help you reach the target." : "Know the rules early, so there are no surprises."}</p>
 
           {loading && <p style={{ color: C.sub }}>Loading...</p>}
           {err && <p style={{ color: C.red }}>{err}</p>}
@@ -299,6 +323,8 @@ export default function MyPip() {
           )}
 
           {current && <PlanCard key={current._id} pip={current} classify={classify} onChanged={load} />}
+
+                    {!loading && !err && <HowPipWorks rules={rules} />}
 
           {older.length > 0 && (
             <div style={{ marginTop: 24 }}>
