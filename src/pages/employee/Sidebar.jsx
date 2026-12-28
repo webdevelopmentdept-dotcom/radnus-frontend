@@ -6,7 +6,7 @@ import {
   LogOut, TrendingUp, ClipboardList, Wallet,
   Bell, Settings, CalendarCheck, X,
   ChevronRight, Sun, Moon, Sparkles, MessageCircle, Lock, LifeBuoy, MessageSquarePlus, Target,
-  Package, Users
+  Package, Users , Trophy
 } from "lucide-react";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL;
@@ -17,6 +17,7 @@ const NAV_ITEMS = [
   { href: "/employee/attendance", icon: CalendarCheck, label: "Attendance" },
   // { href: "/employee/work-day", icon: ClipboardList, label: "My Work Day" },
   { href: "/employee/performance", icon: TrendingUp, label: "My Performance" },
+  { href: "/employee/achievers", icon: Trophy, label: "Achievers' Club" },
   { href: "/employee/training", icon: TrendingUp, label: "Training Roadmap" },
   { href: "/employee/self-assessment", icon: ClipboardList, label: "Self Assessment" },
   { href: "/employee/life-vision", icon: Target, label: "My Life Vision" },

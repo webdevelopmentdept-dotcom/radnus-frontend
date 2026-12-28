@@ -162,6 +162,7 @@ const HR_MENU = [
       { to: "/hr/dashboard/performance/variable-pay", end: false, icon: ChartAverageIcon, size: 20, label: "Variable Pay", flow: null, notif: false },
       { to: "/hr/dashboard/performance/classification", end: false, icon: Setting07Icon, size: 20, label: "KPI Classification", flow: null, notif: false },
       { to: "/hr/dashboard/performance/pip", end: false, icon: Target01Icon, size: 20, label: "PIP", flow: null, notif: false },
+      { to: "/hr/dashboard/performance/achievers", end: false, icon: Medal01Icon, size: 20, label: "Achievers' Club", flow: null, notif: false },
     ],
   },
   {
