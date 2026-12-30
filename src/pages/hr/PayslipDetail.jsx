@@ -103,7 +103,7 @@ export default function PayslipDetail() {
       const fileName = `Payslip_${(p.employee_name || "employee").replace(/\s+/g, "_")}_${MONTH_NAMES[p.month]}_${p.year}.pdf`;
       pdf.save(fileName);
     } catch (err) {
-      alert("PDF generate பண்றதுல problem வந்துச்சு: " + err.message);
+      alert("Could not generate the PDF: " + err.message);
     } finally {
       setDownloading(false);
     }
@@ -138,6 +138,12 @@ const totalDeductions = (p.deductions?.total_deductions || 0) + lopAmount + half
           }}>✏️ Edit</button>
         )}
       </div>
+
+            {p.edited_by && (
+        <p className="no-print" style={{ color: "#b45309", fontSize: 13, textAlign: "right" }}>
+          Edited by {p.edited_by}, {new Date(p.edited_at).toLocaleString("en-IN")}
+        </p>
+      )}
 
       <div id="payslip-print" className="payslip-card" style={{
         background: "#fff", border: "1px solid #e5e7eb", borderRadius: 14, overflow: "hidden",

@@ -63,7 +63,7 @@ export default function EditPayslipModal({ payslip, onClose }) {
 
   const handleSave = () => {
     if (Number(otherAmount) > 0 && !String(otherReason).trim()) {
-      alert("Other Deduction amount இருந்தா, reason கட்டாயம் கொடுக்கணும்.");
+      alert("Please enter a reason for the Other Deduction amount.");
       return;
     }
 
@@ -164,7 +164,7 @@ export default function EditPayslipModal({ payslip, onClose }) {
             <NumberField label="Half Days" value={halfDays} onChange={setHalfDays} />
           </div>
           <p style={{ fontSize: 12, color: "#9ca3af", margin: "4px 0 0" }}>
-            Worked Days மாத்தினா, Total Earnings &amp; Net Pay அதுக்கு ஏத்த proportionally recalculate ஆகும்.
+          Changing Worked Days recalculates Total Earnings &amp; Net Pay proportionally.
           </p>
 
           {/* Earnings */}
