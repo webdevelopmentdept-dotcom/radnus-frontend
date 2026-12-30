@@ -273,10 +273,13 @@ export default function PayrollDashboard() {
 
                     return (
                       <tr key={p._id} style={{ borderBottom: "1px solid #f3f4f6" }}>
-                        <td style={{ padding: "12px 16px", fontWeight: 600 }}>{p.employee_name}</td>
+                        <td style={{ padding: "12px 16px", fontWeight: 600 }}>
+                          {p.employee_name}
+                          {p.edited_by && <div style={{ fontSize: 11, color: "#b45309" }}>Edited by {p.edited_by}</div>}
+                        </td>
                         <td style={{ padding: "12px 16px", color: "#6b7280" }}>{p.department}</td>
                         <td style={{ padding: "12px 16px" }}>{p.present_days}</td>
-                        <td style={{ padding: "12px 16px", color: p.lop_days > 0 ? "#ef4444" : "#9ca3af" }}>{p.lop_days}</td>
+                                                <td style={{ padding: "12px 16px", color: (p.lop_days || p.half_days) ? "#ef4444" : "#9ca3af" }}>{(p.lop_days || 0) + (p.half_days || 0) * 0.5}</td>
                         <td style={{ padding: "12px 16px" }}>{p.payable_days}</td>
                         <td style={{ padding: "12px 16px" }}>{fmt(p.gross_salary_monthly)}</td>
                         <td style={{ padding: "12px 16px", color: (p.deductions?.advance || 0) > 0 ? "#ef4444" : "#9ca3af", fontWeight: (p.deductions?.advance || 0) > 0 ? 700 : 400 }}>
