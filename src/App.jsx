@@ -165,7 +165,8 @@ import ModuleAlerts from "./pages/hr/ModuleAlerts";
 import WorkModeManager from "./pages/hr/WorkModeManager";
 import HrWorkTasks from "./pages/hr/HrWorkTasks";
 import HrWorkReports from "./pages/hr/HrWorkReports";
-
+import SalaryStatement from "./pages/hr/SalaryStatement";
+import AccountSalaryStatement from "./pages/employee/AccountSalaryStatement";
 /* Admin */
 import AdminLayout from "./pages/layouts/AdminLayout";
 import AdminDashboard from "./pages/admin/AdminDashboard";
@@ -327,6 +328,7 @@ function App() {
         <Route path="/employee/reset-password/:token" element={<ResetPassword />} />
         <Route path="/employee/announcements" element={<EmployeeProtectedRoute><EmployeeAnnouncements /></EmployeeProtectedRoute>} />
         <Route path="/employee/my-payslips" element={<EmployeeProtectedRoute><MyPayslips /></EmployeeProtectedRoute>} />
+                <Route path="/employee/salary-statement" element={<EmployeeProtectedRoute><AccountSalaryStatement /></EmployeeProtectedRoute>} />
         <Route path="/employee/raise-ticket" element={<EmployeeProtectedRoute><RaiseTicket /></EmployeeProtectedRoute>} />
         <Route path="/employee/complaints" element={<EmployeeProtectedRoute><EmployeeComplaints /></EmployeeProtectedRoute>} />
         <Route path="/employee/complaint-committee" element={<EmployeeProtectedRoute><ComplaintCommittee /></EmployeeProtectedRoute>} />
@@ -451,6 +453,7 @@ function App() {
           <Route path="essl-manager" element={<EsslEmployeeManager />} />
 
           <Route path="payroll" element={<PayrollDashboard />} />
+          <Route path="salary-statement" element={<SalaryStatement />} />
           <Route path="payroll/payslip/:id" element={<PayslipDetail />} />
           <Route path="payroll/advances" element={<AdvanceRequests />} />
 

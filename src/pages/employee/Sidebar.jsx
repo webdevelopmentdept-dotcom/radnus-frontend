@@ -6,7 +6,7 @@ import {
   LogOut, TrendingUp, ClipboardList, Wallet,
   Bell, Settings, CalendarCheck, X,
   ChevronRight, Sun, Moon, Sparkles, MessageCircle, Lock, LifeBuoy, MessageSquarePlus, Target,
-  Package, Users , Trophy
+  Package, Users, Trophy
 } from "lucide-react";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL;
@@ -70,6 +70,15 @@ export default function EmployeeSidebar({ handleLogout, employee, isOpen, setIsO
   const [isLeaveApprover, setIsLeaveApprover] = useState(false);
   const [isComplaintMember, setIsComplaintMember] = useState(false);
   const [hasPip, setHasPip] = useState(false);
+  // HR select panna Account person-ku mattum
+  useEffect(() => {
+    axios
+      .get(`${API_BASE}/api/salary-statement/account/me`)
+      .then(() => setHasSalaryStatement(true))
+      .catch(() => {});
+  }, []);
+
+  const [hasSalaryStatement, setHasSalaryStatement] = useState(false);
   const [showWorkDay, setShowWorkDay] = useState(false);
   const [active, setActive] = useState(window.location.pathname);
   const [lockToast, setLockToast] = useState(false); // ✅ NEW — lock message toast
@@ -167,6 +176,14 @@ export default function EmployeeSidebar({ handleLogout, employee, isOpen, setIsO
     ];
   }
 
+    if (hasSalaryStatement) {
+    navItems = [
+      ...navItems.slice(0, -2),
+      { href: "/employee/salary-statement", icon: Wallet, label: "Salary Statement" },
+      ...navItems.slice(-2),
+    ];
+  }
+
   if (employee?.canApproveLoanIncentive) {
     navItems = [
       ...navItems.slice(0, -2),
@@ -207,10 +224,10 @@ export default function EmployeeSidebar({ handleLogout, employee, isOpen, setIsO
     axios
       .get(`${API_BASE}/api/pip/my`, { headers: { Authorization: `Bearer ${token}` } })
       .then((r) => setHasPip((r.data?.data || []).length > 0))
-      .catch(() => {});
+      .catch(() => { });
   }, []);
 
-    navItems = [
+  navItems = [
     ...navItems.slice(0, -2),
     { href: "/employee/pip", icon: Target, label: hasPip ? "My PIP" : "PIP Guide" },
     ...navItems.slice(-2),

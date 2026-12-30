@@ -128,6 +128,7 @@ const HR_MENU = [
     items: [
       { to: "/hr/dashboard/payroll", end: false, icon: BarChartIcon, size: 20, label: "Payroll", flow: null, notif: false },
       { to: "/hr/dashboard/payroll/advances", end: false, icon: MailSend01Icon, size: 20, label: "Advance Requests", flow: null, notif: false },
+      { to: "/hr/dashboard/salary-statement", end: false, icon: BarChartIcon, size: 20, label: "Salary Statement", flow: null, notif: false },
     ],
   },
   {
